@@ -8,6 +8,116 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 2 Dic",
+    "title": "Atrapada En Las Vacaciones (1)",
+    "desc": "Estreno exclusivo del 2 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/2/atrapada en las vacaciones (1).mp4",
+    "day": 2,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 2 Dic",
+    "title": "Bad Monkey",
+    "desc": "Estreno exclusivo del 2 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/2/bad monkey.mp4",
+    "day": 2,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 2 Dic",
+    "title": "Bolsa Magica",
+    "desc": "Estreno exclusivo del 2 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/2/bolsa magica.mp4",
+    "day": 2,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 2 Dic",
+    "title": "El Buen Jefe",
+    "desc": "Estreno exclusivo del 2 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/2/el buen jefe.mp4",
+    "day": 2,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 2 Dic",
+    "title": "El Camino Del Pequeño Guerrero",
+    "desc": "Estreno exclusivo del 2 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/2/el camino del pequeño guerrero.mp4",
+    "day": 2,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 2 Dic",
+    "title": "Hotel Transylvania 3",
+    "desc": "Estreno exclusivo del 2 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/2/hotel transylvania 3.mp4",
+    "day": 2,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 2 Dic",
+    "title": "La 2 Gerra Mundial",
+    "desc": "Estreno exclusivo del 2 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/2/la 2 gerra mundial.mp4",
+    "day": 2,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 2 Dic",
+    "title": "La Noche Del Demonio",
+    "desc": "Estreno exclusivo del 2 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/2/la noche del demonio.mp4",
+    "day": 2,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 2 Dic",
+    "title": "Locamente Millonarios",
+    "desc": "Estreno exclusivo del 2 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/2/locamente millonarios.mp4",
+    "day": 2,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 2 Dic",
+    "title": "Mejores Enemigas",
+    "desc": "Estreno exclusivo del 2 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/2/mejores enemigas.mp4",
+    "day": 2,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 1 Dic",
     "title": "Amarte Asi Frijolito",
     "desc": "Estreno exclusivo del 1 de Diciembre • Streaming DPC",
