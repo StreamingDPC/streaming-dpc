@@ -23677,26 +23677,33 @@
             `;
 
             function getPremioPriceDetails(item) {
-                let precioNormal = item.precioNormal || 0;
-                let dctoPorc = item.descuentoPorcentaje || 0;
+                const esVendedor = (item.rol === 'Vendedor') || item.esVendedor === true || item.tarifaAplicada === 'vendedor';
+                let precioNormal = parseFloat(item.precioNormal) || 0;
+                let precioVendedor = parseFloat(item.precioVendedor) || 0;
+                let dctoPorc = parseFloat(item.descuentoPorcentaje) || 0;
                 let tipo = item.tipo || '';
+                let servicioNombre = item.servicio || '';
+
+                if (esVendedor && !precioVendedor && item.tarifaAplicada === 'vendedor' && parseFloat(item.precioBaseAplicado) > 0) {
+                    precioVendedor = parseFloat(item.precioBaseAplicado);
+                }
 
                 const ruletaConf = (typeof storeConfig !== 'undefined' && storeConfig && storeConfig.ruletaConfig) 
                     ? storeConfig.ruletaConfig 
                     : (window._cachedRuletaConfig || {});
                 const listaPremios = Array.isArray(ruletaConf.premios) ? ruletaConf.premios : [];
 
-                if (!precioNormal || !dctoPorc) {
-                    const match = listaPremios.find(p => 
-                        (item.premioId != null && String(p.id) === String(item.premioId)) ||
-                        (p.label && item.premioLabel && p.label.trim().toLowerCase() === item.premioLabel.trim().toLowerCase()) ||
-                        (p.servicio && item.servicio && p.servicio.trim().toLowerCase() === item.servicio.trim().toLowerCase())
-                    );
-                    if (match) {
-                        if (!precioNormal) precioNormal = match.precioNormal || 0;
-                        if (!dctoPorc) dctoPorc = match.descuentoPorcentaje || 0;
-                        if (!tipo) tipo = match.tipo || '';
-                    }
+                const match = listaPremios.find(p => 
+                    (item.premioId != null && String(p.id) === String(item.premioId)) ||
+                    (p.label && item.premioLabel && p.label.trim().toLowerCase() === item.premioLabel.trim().toLowerCase()) ||
+                    (p.servicio && item.servicio && p.servicio.trim().toLowerCase() === item.servicio.trim().toLowerCase())
+                );
+                if (match) {
+                    if (!precioNormal) precioNormal = parseFloat(match.precioNormal) || 0;
+                    if (!precioVendedor && parseFloat(match.precioVendedor) > 0) precioVendedor = parseFloat(match.precioVendedor);
+                    if (!dctoPorc) dctoPorc = parseFloat(match.descuentoPorcentaje) || 0;
+                    if (!tipo) tipo = match.tipo || '';
+                    if (!servicioNombre) servicioNombre = match.servicio || '';
                 }
 
                 if (!dctoPorc && item.premioLabel) {
@@ -23704,23 +23711,44 @@
                     if (pctMatch) dctoPorc = parseInt(pctMatch[1]);
                 }
 
+                // Si es Vendedor y aún no tenemos precioVendedor, resolver automáticamente desde el catálogo (dynamicProducts)
+                if (esVendedor && !precioVendedor) {
+                    let lookupServ = servicioNombre;
+                    if (!lookupServ && item.premioLabel) {
+                        lookupServ = String(item.premioLabel).replace(/^\d+%\s*dcto\s*/i, '').replace(/pantalla|gratis/gi, '').trim();
+                    }
+                    if (lookupServ && typeof findCatalogProductForRuletaService === 'function') {
+                        const prod = findCatalogProductForRuletaService(lookupServ, precioNormal);
+                        if (prod && parseFloat(prod.sellerPrice) > 0) {
+                            precioVendedor = parseFloat(prod.sellerPrice);
+                        }
+                    }
+                }
+
+                const usoTarifaVendedor = esVendedor && precioVendedor > 0;
+                const precioBase = usoTarifaVendedor ? precioVendedor : precioNormal;
+
                 const esGratis = tipo === 'pantalla_gratis' || dctoPorc >= 100 || (item.premioLabel && item.premioLabel.toLowerCase().includes('gratis'));
                 if (esGratis) {
                     return {
                         esGratis: true,
-                        precioNormal,
+                        esVendedor,
+                        usoTarifaVendedor,
+                        precioNormal: precioBase,
                         dctoPorc: 100,
-                        ahorro: precioNormal,
+                        ahorro: precioBase,
                         totalPagar: 0
                     };
                 }
 
-                if (precioNormal > 0 && dctoPorc > 0) {
-                    const ahorro = Math.round((precioNormal * dctoPorc) / 100);
-                    const totalPagar = Math.max(0, precioNormal - ahorro);
+                if (precioBase > 0 && dctoPorc > 0) {
+                    const ahorro = Math.round((precioBase * dctoPorc) / 100);
+                    const totalPagar = Math.max(0, precioBase - ahorro);
                     return {
                         esGratis: false,
-                        precioNormal,
+                        esVendedor,
+                        usoTarifaVendedor,
+                        precioNormal: precioBase,
                         dctoPorc,
                         ahorro,
                         totalPagar
@@ -23730,6 +23758,8 @@
                 if (dctoPorc > 0) {
                     return {
                         esGratis: false,
+                        esVendedor,
+                        usoTarifaVendedor,
                         precioNormal: 0,
                         dctoPorc,
                         ahorro: 0,
@@ -23760,14 +23790,23 @@
 
                 if (prDetails) {
                     if (prDetails.esGratis) {
-                        priceSubText = '<div style="font-size:0.70rem; color:#2ecc71; font-weight:bold; margin-top:2px;">¡Total: $0 COP (Gratis)!</div>';
-                        precioBloque = `\n\n🎁 *¡Tu pantalla es 100% GRATIS!* ($0 COP)`;
+                        priceSubText = `<div style="font-size:0.70rem; color:#2ecc71; font-weight:bold; margin-top:2px;">${prDetails.esVendedor ? '💼 ' : ''}¡Total: $0 COP (Gratis)!</div>`;
+                        precioBloque = prDetails.esVendedor
+                            ? `\n\n💼 *Premio Exclusivo Vendedor*\n🎁 *¡Tu pantalla es 100% GRATIS!* ($0 COP)`
+                            : `\n\n🎁 *¡Tu pantalla es 100% GRATIS!* ($0 COP)`;
                     } else if (prDetails.precioNormal > 0 && prDetails.totalPagar > 0) {
-                        priceSubText = `<div style="font-size:0.70rem; color:#2ecc71; font-weight:bold; margin-top:2px;">Paga: $${prDetails.totalPagar.toLocaleString('es-CO')} <s style="color:#888; font-weight:normal;">$${prDetails.precioNormal.toLocaleString('es-CO')}</s></div>`;
-                        precioBloque = `\n\n💵 *Precio habitual:* $${prDetails.precioNormal.toLocaleString('es-CO')} COP\n🏷️ *Descuento aplicado:* -${prDetails.dctoPorc}% (-$${prDetails.ahorro.toLocaleString('es-CO')} COP)\n🔥 *TOTAL A PAGAR:* *$${prDetails.totalPagar.toLocaleString('es-CO')} COP*`;
+                        if (prDetails.usoTarifaVendedor) {
+                            priceSubText = `<div style="font-size:0.70rem; color:#c48dfc; font-weight:bold; margin-top:2px;">💼 Vendedor: <span style="color:#4ade80;">$${prDetails.totalPagar.toLocaleString('es-CO')}</span> <s style="color:#888; font-weight:normal;">$${prDetails.precioNormal.toLocaleString('es-CO')}</s></div>`;
+                            precioBloque = `\n\n💼 *Tarifa Exclusiva Vendedor*\n💵 *Precio habitual vendedor:* $${prDetails.precioNormal.toLocaleString('es-CO')} COP\n🏷️ *Descuento exclusivo vendedor:* -${prDetails.dctoPorc}% (-$${prDetails.ahorro.toLocaleString('es-CO')} COP)\n🔥 *TOTAL A PAGAR (VENDEDOR):* *$${prDetails.totalPagar.toLocaleString('es-CO')} COP*`;
+                        } else {
+                            priceSubText = `<div style="font-size:0.70rem; color:#2ecc71; font-weight:bold; margin-top:2px;">Paga: $${prDetails.totalPagar.toLocaleString('es-CO')} <s style="color:#888; font-weight:normal;">$${prDetails.precioNormal.toLocaleString('es-CO')}</s></div>`;
+                            precioBloque = `\n\n💵 *Precio habitual:* $${prDetails.precioNormal.toLocaleString('es-CO')} COP\n🏷️ *Descuento aplicado:* -${prDetails.dctoPorc}% (-$${prDetails.ahorro.toLocaleString('es-CO')} COP)\n🔥 *TOTAL A PAGAR:* *$${prDetails.totalPagar.toLocaleString('es-CO')} COP*`;
+                        }
                     } else if (prDetails.dctoPorc > 0) {
-                        priceSubText = `<div style="font-size:0.70rem; color:#fbbf24; font-weight:bold; margin-top:2px;">-${prDetails.dctoPorc}% DCTO</div>`;
-                        precioBloque = `\n\n🏷️ *Beneficio:* -${prDetails.dctoPorc}% de descuento directo en tu compra.`;
+                        priceSubText = `<div style="font-size:0.70rem; color:#fbbf24; font-weight:bold; margin-top:2px;">${prDetails.esVendedor ? '💼 ' : ''}-${prDetails.dctoPorc}% DCTO</div>`;
+                        precioBloque = prDetails.esVendedor
+                            ? `\n\n💼 *Beneficio Exclusivo Vendedor:* -${prDetails.dctoPorc}% de descuento directo sobre tu precio de vendedor.`
+                            : `\n\n🏷️ *Beneficio:* -${prDetails.dctoPorc}% de descuento directo en tu compra.`;
                     }
                 }
 
