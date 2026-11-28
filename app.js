@@ -502,8 +502,15 @@ function setupConfigUI() {
                     btnHtml = `<button onclick="document.querySelector('.tab-btn[data-tab=\\'${btnLink}\\']')?.click();" class="featured-btn"><i class="fa-solid fa-play"></i> ${btnText}</button>`;
                 }
 
+                const isDirectPlayableVideo = /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(btnLink) && !btnLink.includes('youtu');
+                const safeVideoSrc = isDirectPlayableVideo ? encodeURI(btnLink).replace(/"/g, '&quot;') : '';
+                const bgVideoHtml = isDirectPlayableVideo
+                    ? `<video class="featured-bg-video" data-src="${safeVideoSrc}" poster="${img}" muted playsinline preload="none"></video>`
+                    : '';
+
                 slidesHtml += `
-                    <div class="featured-slide ${idx === 0 ? 'active' : ''}" style="background-image: url('${img}');">
+                    <div class="featured-slide ${idx === 0 ? 'active' : ''}" data-slide-idx="${idx}" data-has-video="${isDirectPlayableVideo ? '1' : '0'}" style="background-image: url('${img}');">
+                        ${bgVideoHtml}
                         <div class="featured-content">
                             <span class="featured-badge">${badge}</span>
                             <h2 class="featured-title">${title}</h2>
@@ -515,14 +522,47 @@ function setupConfigUI() {
             });
 
             const controlsHtml = banners.length > 1 ? `
-                <button class="slider-btn prev" onclick="moveBannerSlider(-1)"><i class="fa-solid fa-chevron-left"></i></button>
-                <button class="slider-btn next" onclick="moveBannerSlider(1)"><i class="fa-solid fa-chevron-right"></i></button>
+                <button type="button" class="slider-btn prev" onclick="moveBannerSlider(-1)" aria-label="Anterior"><i class="fa-solid fa-chevron-left"></i></button>
+                <button type="button" class="slider-btn next" onclick="moveBannerSlider(1)" aria-label="Siguiente"><i class="fa-solid fa-chevron-right"></i></button>
+            ` : '';
+
+            const hasAnyDirectVideo = banners.some(b => {
+                const l = (b && b.btnLink) ? String(b.btnLink) : '';
+                return /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(l) && !l.includes('youtu');
+            });
+
+            const trailerBarHtml = (hasAnyDirectVideo || banners.length > 1) ? `
+                <div class="hero-trailer-controls" id="hero-trailer-controls">
+                    <span class="hero-trailer-status" id="hero-trailer-status">
+                        <span class="hero-trailer-dot" id="hero-trailer-dot"></span>
+                        <span id="hero-trailer-status-text">TRÁILER AUTO</span>
+                    </span>
+                    <button type="button" class="hero-ctrl-btn" id="hero-btn-pause" onclick="toggleHeroTrailerPause()" title="Pausar o reanudar tráiler y cambio automático">
+                        <i class="fa-solid fa-pause"></i> <span class="hero-ctrl-lbl">Pausar</span>
+                    </button>
+                    <button type="button" class="hero-ctrl-btn" id="hero-btn-stop" onclick="stopHeroTrailer()" title="Detener reproducción automática del banner">
+                        <i class="fa-solid fa-stop"></i> <span class="hero-ctrl-lbl">Detener</span>
+                    </button>
+                    ${hasAnyDirectVideo ? `
+                    <button type="button" class="hero-ctrl-btn" id="hero-btn-mute" onclick="toggleHeroTrailerMute()" title="Activar o silenciar sonido del tráiler">
+                        <i class="fa-solid fa-volume-xmark"></i> <span class="hero-ctrl-lbl">Sonido</span>
+                    </button>
+                    ` : ''}
+                </div>
+            ` : '';
+
+            const dotsHtml = banners.length > 1 ? `
+                <div class="hero-slider-dots" id="hero-slider-dots">
+                    ${banners.map((_, i) => `<button type="button" class="hero-dot ${i === 0 ? 'active' : ''}" onclick="goToBannerSlide(${i})" aria-label="Ir al estreno ${i + 1}"></button>`).join('')}
+                </div>
             ` : '';
 
             featuredContainer.innerHTML = `
                 <div class="featured-slider">
                     ${slidesHtml}
+                    ${trailerBarHtml}
                     ${controlsHtml}
+                    ${dotsHtml}
                 </div>
             `;
             featuredContainer.style.display = 'block';
@@ -537,12 +577,10 @@ function setupConfigUI() {
                 }
             });
 
-            // Auto start timer
-            if (banners.length > 1) {
-                if (window.bannerIntervalId) clearInterval(window.bannerIntervalId);
-                window.bannerIntervalId = setInterval(() => { moveBannerSlider(1); }, 10000);
-            }
+            // Inicializar motor estilo plataforma streaming (autoplay tráiler + rotación automática + pausa/detener/sonido)
+            initHeroTrailerPlayback();
         } else {
+            if (window.bannerIntervalId) clearTimeout(window.bannerIntervalId);
             featuredContainer.style.display = 'none';
             const heroTitleCont = document.querySelector('.hero');
             if (heroTitleCont) heroTitleCont.style.display = 'block';
@@ -583,6 +621,206 @@ function setupConfigUI() {
     applyTabsVisibility();
 }
 
+// ================================================================
+//  🎬 MOTOR DE TRÁILER AUTOMÁTICO EN BANNER (ESTILO NETFLIX/PRIME)
+// ================================================================
+window._heroTrailerState = window._heroTrailerState || {
+    paused: false,
+    stopped: false,
+    muted: true,
+    modalPaused: false,
+    playTimerId: null
+};
+
+function clearHeroTimers() {
+    if (window.bannerIntervalId) {
+        clearTimeout(window.bannerIntervalId);
+        clearInterval(window.bannerIntervalId);
+        window.bannerIntervalId = null;
+    }
+    if (window._heroTrailerState.playTimerId) {
+        clearTimeout(window._heroTrailerState.playTimerId);
+        window._heroTrailerState.playTimerId = null;
+    }
+}
+
+function updateHeroTrailerControlsUI() {
+    const st = window._heroTrailerState;
+    const activeSlide = document.querySelector('.featured-slide.active');
+    const hasVideo = activeSlide && activeSlide.getAttribute('data-has-video') === '1';
+
+    const dot = document.getElementById('hero-trailer-dot');
+    const statusTxt = document.getElementById('hero-trailer-status-text');
+    const btnPause = document.getElementById('hero-btn-pause');
+    const btnStop = document.getElementById('hero-btn-stop');
+    const btnMute = document.getElementById('hero-btn-mute');
+
+    if (dot) {
+        dot.classList.remove('paused', 'stopped');
+        if (st.stopped) dot.classList.add('stopped');
+        else if (st.paused) dot.classList.add('paused');
+    }
+    if (statusTxt) {
+        if (st.stopped) statusTxt.textContent = 'DETENIDO';
+        else if (st.paused) statusTxt.textContent = 'PAUSADO';
+        else statusTxt.textContent = hasVideo ? 'TRÁILER AUTO' : 'CARRUSEL AUTO';
+    }
+    if (btnPause) {
+        if (st.paused || st.stopped) {
+            btnPause.innerHTML = '<i class="fa-solid fa-play"></i> <span class="hero-ctrl-lbl">Reproducir</span>';
+            btnPause.classList.add('active-state');
+        } else {
+            btnPause.innerHTML = '<i class="fa-solid fa-pause"></i> <span class="hero-ctrl-lbl">Pausar</span>';
+            btnPause.classList.remove('active-state');
+        }
+    }
+    if (btnStop) {
+        btnStop.classList.toggle('active-state', st.stopped);
+    }
+    if (btnMute) {
+        btnMute.style.display = hasVideo ? 'inline-flex' : 'none';
+        if (st.muted) {
+            btnMute.innerHTML = '<i class="fa-solid fa-volume-xmark"></i> <span class="hero-ctrl-lbl">Sonido</span>';
+            btnMute.classList.remove('active-state');
+        } else {
+            btnMute.innerHTML = '<i class="fa-solid fa-volume-high"></i> <span class="hero-ctrl-lbl">Silenciar</span>';
+            btnMute.classList.add('active-state');
+        }
+    }
+}
+
+function pauseAllHeroVideos(resetVideo) {
+    document.querySelectorAll('.featured-bg-video').forEach(vid => {
+        try {
+            vid.pause();
+            if (resetVideo) {
+                vid.classList.remove('is-playing');
+                vid.currentTime = 0;
+            }
+        } catch (_) {}
+    });
+}
+
+function scheduleNextHeroSlide(delayMs) {
+    if (window.bannerIntervalId) {
+        clearTimeout(window.bannerIntervalId);
+        window.bannerIntervalId = null;
+    }
+    const slides = document.querySelectorAll('.featured-slide');
+    const st = window._heroTrailerState;
+    if (slides.length <= 1 || st.paused || st.stopped || st.modalPaused || document.hidden) return;
+
+    window.bannerIntervalId = setTimeout(() => {
+        moveBannerSlider(1);
+    }, delayMs);
+}
+
+function activateCurrentHeroSlidePlayback() {
+    clearHeroTimers();
+    const st = window._heroTrailerState;
+    const slides = document.querySelectorAll('.featured-slide');
+    if (slides.length === 0) return;
+
+    let activeIdx = 0;
+    slides.forEach((sl, idx) => {
+        if (sl.classList.contains('active')) activeIdx = idx;
+        else {
+            const v = sl.querySelector('.featured-bg-video');
+            if (v) {
+                try {
+                    v.pause();
+                    v.classList.remove('is-playing');
+                    v.currentTime = 0;
+                } catch (_) {}
+            }
+        }
+    });
+
+    // Sincronizar puntos indicadores
+    document.querySelectorAll('#hero-slider-dots .hero-dot').forEach((dot, i) => {
+        dot.classList.toggle('active', i === activeIdx);
+    });
+
+    updateHeroTrailerControlsUI();
+
+    if (st.stopped || st.paused || st.modalPaused || document.hidden) {
+        pauseAllHeroVideos(st.stopped);
+        return;
+    }
+
+    const activeSlide = slides[activeIdx];
+    const video = activeSlide ? activeSlide.querySelector('.featured-bg-video') : null;
+
+    if (!video) {
+        // Banner de imagen sin video: cambiar cada 10s
+        scheduleNextHeroSlide(10000);
+        return;
+    }
+
+    const dataSrc = video.getAttribute('data-src');
+    if (dataSrc && (!video.getAttribute('src') || video.getAttribute('src') !== dataSrc)) {
+        video.setAttribute('src', dataSrc);
+    }
+
+    video.muted = st.muted;
+    video.playsInline = true;
+
+    video.onplaying = () => {
+        if (!st.stopped) video.classList.add('is-playing');
+    };
+    video.onerror = () => {
+        video.classList.remove('is-playing');
+        scheduleNextHeroSlide(10000);
+    };
+    video.onended = () => {
+        video.classList.remove('is-playing');
+        if (!st.paused && !st.stopped && !st.modalPaused) {
+            if (slides.length > 1) {
+                moveBannerSlider(1);
+            } else {
+                video.currentTime = 0;
+                video.play().catch(() => {});
+            }
+        }
+    };
+
+    // Pequeña transición de 350ms como Netflix antes de iniciar el tráiler
+    st.playTimerId = setTimeout(() => {
+        if (st.paused || st.stopped || st.modalPaused || document.hidden) return;
+        if (!activeSlide.classList.contains('active')) return;
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {
+                // Si el navegador bloquea con sonido activado, reintentar en silencio automáticamente
+                if (!video.muted) {
+                    st.muted = true;
+                    video.muted = true;
+                    updateHeroTrailerControlsUI();
+                    video.play().catch(() => {});
+                }
+            });
+        }
+        // En modo silenciado (preview), avanza al siguiente tráiler a los 18s (o antes si termina).
+        // Si el usuario activó sonido para verlo completo, espera a que termine el video (onended).
+        if (st.muted) {
+            scheduleNextHeroSlide(18000);
+        }
+    }, 350);
+}
+
+window.initHeroTrailerPlayback = function () {
+    window._heroTrailerState.modalPaused = false;
+    activateCurrentHeroSlidePlayback();
+};
+
+window.goToBannerSlide = function (targetIdx) {
+    const slides = document.querySelectorAll('.featured-slide');
+    if (slides.length === 0) return;
+    const safeIdx = ((targetIdx % slides.length) + slides.length) % slides.length;
+    slides.forEach((sl, idx) => sl.classList.toggle('active', idx === safeIdx));
+    activateCurrentHeroSlidePlayback();
+};
+
 window.moveBannerSlider = function (dir) {
     const slides = document.querySelectorAll('.featured-slide');
     if (slides.length <= 1) return;
@@ -598,11 +836,92 @@ window.moveBannerSlider = function (dir) {
     if (nextIdx < 0) nextIdx = slides.length - 1;
 
     slides[nextIdx].classList.add('active');
+    activateCurrentHeroSlidePlayback();
+};
 
-    if (window.bannerIntervalId) {
-        clearInterval(window.bannerIntervalId);
-        window.bannerIntervalId = setInterval(() => { moveBannerSlider(1); }, 10000);
+window.toggleHeroTrailerPause = function () {
+    const st = window._heroTrailerState;
+    if (st.stopped) {
+        st.stopped = false;
+        st.paused = false;
+        activateCurrentHeroSlidePlayback();
+        return;
     }
+    st.paused = !st.paused;
+    if (st.paused) {
+        clearHeroTimers();
+        pauseAllHeroVideos(false);
+        updateHeroTrailerControlsUI();
+    } else {
+        const activeVideo = document.querySelector('.featured-slide.active .featured-bg-video');
+        if (activeVideo && activeVideo.getAttribute('src')) {
+            activeVideo.muted = st.muted;
+            activeVideo.play().catch(() => {});
+            if (st.muted) scheduleNextHeroSlide(18000);
+            updateHeroTrailerControlsUI();
+        } else {
+            activateCurrentHeroSlidePlayback();
+        }
+    }
+};
+
+window.stopHeroTrailer = function () {
+    const st = window._heroTrailerState;
+    st.stopped = true;
+    st.paused = true;
+    clearHeroTimers();
+    pauseAllHeroVideos(true);
+    updateHeroTrailerControlsUI();
+};
+
+window.toggleHeroTrailerMute = function () {
+    const st = window._heroTrailerState;
+    st.muted = !st.muted;
+    const activeVideo = document.querySelector('.featured-slide.active .featured-bg-video');
+    if (activeVideo) {
+        activeVideo.muted = st.muted;
+        if (!st.muted) {
+            // Al activar sonido, cancelar el corte de 18s para dejar ver el tráiler completo hasta el final
+            if (window.bannerIntervalId) {
+                clearTimeout(window.bannerIntervalId);
+                window.bannerIntervalId = null;
+            }
+            if (st.stopped || st.paused) {
+                st.stopped = false;
+                st.paused = false;
+                activateCurrentHeroSlidePlayback();
+                return;
+            }
+        } else if (!st.paused && !st.stopped) {
+            scheduleNextHeroSlide(18000);
+        }
+    }
+    updateHeroTrailerControlsUI();
+};
+
+window.pauseHeroForModal = function () {
+    window._heroTrailerState.modalPaused = true;
+    clearHeroTimers();
+    pauseAllHeroVideos(false);
+};
+
+window.resumeHeroAfterModal = function () {
+    window._heroTrailerState.modalPaused = false;
+    if (!window._heroTrailerState.paused && !window._heroTrailerState.stopped) {
+        activateCurrentHeroSlidePlayback();
+    }
+};
+
+if (!window._heroVisibilityBound) {
+    window._heroVisibilityBound = true;
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            clearHeroTimers();
+            pauseAllHeroVideos(false);
+        } else if (!window._heroTrailerState.paused && !window._heroTrailerState.stopped && !window._heroTrailerState.modalPaused) {
+            activateCurrentHeroSlidePlayback();
+        }
+    });
 }
 
 // ================================================================
@@ -824,6 +1143,9 @@ initVideoFeedbackListener();
 
 window.openVideoModal = function (url, title) {
     if (!url) return;
+    if (typeof window.pauseHeroForModal === 'function') {
+        window.pauseHeroForModal();
+    }
     const key = getVideoFeedbackKey(url, title);
     window.currentModalVideoKey = key;
 
@@ -1869,6 +2191,9 @@ function setupEventListeners() {
             player.pause();
             player.removeAttribute('src');
             player.load();
+        }
+        if (typeof window.resumeHeroAfterModal === 'function') {
+            window.resumeHeroAfterModal();
         }
     }
 
