@@ -122,6 +122,166 @@
     };
 
     /**
+     * Detecta de forma estricta si el usuario actual tiene sesión activa de Vendedor.
+     * Solo cuando esto es true se muestran y calculan descuentos sobre Precio Vendedor.
+     */
+    function isRuletaSellerSession() {
+        const flag = (typeof isSellerMode !== 'undefined' && isSellerMode === true) || localStorage.getItem('isSellerMode') === 'true';
+        if (!flag) return false;
+        const name = (typeof currentSellerName !== 'undefined' && currentSellerName) || localStorage.getItem('sellerName') || '';
+        return String(name).trim().length > 0;
+    }
+
+    function getRuletaSellerName() {
+        const name = (typeof currentSellerName !== 'undefined' && currentSellerName) || localStorage.getItem('sellerName') || '';
+        return String(name).trim();
+    }
+
+    function normRuletaText(str) {
+        return String(str || '')
+            .toLowerCase()
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    /**
+     * Busca automáticamente el precio mayorista (sellerPrice) en el catálogo de la tienda
+     * para un servicio de la ruleta si no se guardó un precioVendedor manual en Admin.
+     */
+    function findStoreSellerPriceForRuleta(premio) {
+        if (!premio || !premio.servicio) return 0;
+        const catalog = (typeof products !== 'undefined' && Array.isArray(products))
+            ? products
+            : (typeof window.products !== 'undefined' && Array.isArray(window.products) ? window.products : []);
+        if (catalog.length === 0) return 0;
+
+        const rawNorm = normRuletaText(premio.servicio);
+        if (!rawNorm || rawNorm === 'ninguno' || rawNorm.includes('cualquier')) return 0;
+
+        const core = rawNorm
+            .replace(/\b(premium|estandar|fan|pantalla|pantallas|cuenta|completa|plan|basico|mensual|1 mes)\b/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        if (!core) return 0;
+
+        const serviceWantsCombo = /\s\+\s/.test(rawNorm);
+        const serviceWantsPrivate = /\bprivad/.test(rawNorm);
+        const serviceWantsMultiMonth = /\b(2|3|6|12)\s*mes/.test(rawNorm);
+
+        const aliasGroups = [
+            ['hbo', 'hbomax', 'max'],
+            ['disney', 'disney+'],
+            ['prime', 'amazon'],
+            ['paramount', 'paramount+'],
+            ['vix', 'vix+'],
+            ['netflix'],
+            ['crunchyroll'],
+            ['spotify'],
+            ['youtube'],
+            ['apple']
+        ];
+        const serviceAliases = new Set([core, core.replace(/\+/g, '').trim()]);
+        aliasGroups.forEach(group => {
+            if (group.some(tok => core.includes(tok))) {
+                group.forEach(tok => serviceAliases.add(tok));
+            }
+        });
+
+        let bestPrice = 0;
+        let bestScore = 0;
+        const precioNormal = parseFloat(premio.precioNormal) || 0;
+
+        catalog.forEach(prod => {
+            if (!prod || !prod.name) return;
+            const sPrice = parseFloat(prod.sellerPrice) || 0;
+            if (sPrice <= 0) return;
+
+            const pNorm = normRuletaText(prod.name);
+            const pCore = pNorm
+                .replace(/\b(premium|estandar|fan|pantalla|pantallas|cuenta|completa|plan|basico|mensual|1 mes)\b/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+            const cat = normRuletaText(prod.category || '');
+            const isCombo = /\s\+\s/.test(pNorm) || /^combos/.test(cat);
+            const isPrivate = /\bprivad/.test(pNorm);
+            const isMultiMonth = (parseInt(prod.months, 10) || 1) > 1 || /\b(2|3|6|12)\s*mes/.test(pNorm);
+
+            let score = 0;
+            if (pNorm === rawNorm) score += 100;
+            else if (pCore === core || pCore.replace(/\+/g, '').trim() === core.replace(/\+/g, '').trim()) score += 85;
+            else {
+                let matchedAlias = false;
+                serviceAliases.forEach(al => {
+                    if (al.length >= 3 && pCore.includes(al)) matchedAlias = true;
+                });
+                if (matchedAlias) score += 55;
+            }
+
+            if (score === 0) return;
+
+            if (isCombo && !serviceWantsCombo) score -= 120;
+            if (isPrivate && !serviceWantsPrivate) score -= 45;
+            if (isMultiMonth && !serviceWantsMultiMonth) score -= 65;
+
+            if (precioNormal > 0 && Math.abs((parseFloat(prod.price) || 0) - precioNormal) < 1) {
+                score += 35;
+            }
+
+            if (score > bestScore) {
+                bestScore = score;
+                bestPrice = sPrice;
+            }
+        });
+
+        return bestScore >= 45 ? bestPrice : 0;
+    }
+
+    /**
+     * Devuelve el precio base efectivo y tarifa aplicada según sea Vendedor o Cliente.
+     * EXCLUSIVO VENDEDOR: solo aplica precio de vendedor si hay sesión activa de vendedor.
+     */
+    function getRuletaPricingForPrize(premio, forceSeller) {
+        const esVendedor = (typeof forceSeller === 'boolean') ? forceSeller : isRuletaSellerSession();
+        const precioCliente = parseFloat(premio && premio.precioNormal) || 0;
+        const pct = parseFloat(premio && premio.descuentoPorcentaje) || 0;
+
+        let precioBase = precioCliente;
+        let usoTarifaVendedor = false;
+
+        if (esVendedor && premio && premio.tipo !== 'sin_premio') {
+            const configuredSellerPrice = parseFloat(premio.precioVendedor) || 0;
+            if (configuredSellerPrice > 0) {
+                precioBase = configuredSellerPrice;
+                usoTarifaVendedor = true;
+            } else {
+                const autoSellerPrice = findStoreSellerPriceForRuleta(premio);
+                if (autoSellerPrice > 0) {
+                    precioBase = autoSellerPrice;
+                    usoTarifaVendedor = true;
+                }
+            }
+        }
+
+        const valorDescuento = (premio && premio.tipo === 'pantalla_gratis')
+            ? precioBase
+            : Math.round((precioBase * pct) / 100);
+        const totalPagar = (premio && premio.tipo === 'pantalla_gratis')
+            ? 0
+            : Math.max(0, precioBase - valorDescuento);
+
+        return {
+            esVendedor,
+            usoTarifaVendedor,
+            precioBase,
+            precioCliente,
+            porcentaje: pct,
+            valorDescuento,
+            totalPagar
+        };
+    }
+
+    /**
      * Devuelve la clave del día para almacenar intentos (YYYY-MM-DD)
      */
     function getTodayKey() {
@@ -580,6 +740,8 @@
 
         if (!resBox || !iconoEl || !nombreEl || !detalleEl) return;
 
+        const pricing = getRuletaPricingForPrize(premioTemporal);
+
         // Si no ganó nada (Sigue intentando): NO activar ni mostrar botón de pedir pantalla
         if (premioTemporal.tipo === "sin_premio") {
             iconoEl.textContent = "😢";
@@ -614,8 +776,13 @@
             }
             iconoEl.textContent = "🎉";
             nombreEl.textContent = "¡PANTALLA TOTALMENTE GRATIS!";
+            const sellerTag = pricing.esVendedor
+                ? `<div style="margin-bottom:6px;"><span style="display:inline-block; background:rgba(196,141,252,0.2); border:1px solid #c48dfc; color:#e9d5ff; font-size:0.74rem; font-weight:800; padding:2px 8px; border-radius:999px;">💼 Exclusivo Vendedor</span></div>`
+                : '';
             detalleEl.innerHTML = `
+                ${sellerTag}
                 <div style="display: flex; justify-content: space-between; margin-bottom:4px;"><span>Servicio:</span> <b>${premioTemporal.servicio}</b></div>
+                ${pricing.precioBase > 0 ? `<div style="display: flex; justify-content: space-between; margin-bottom:4px;"><span>${pricing.usoTarifaVendedor ? 'Precio vendedor:' : 'Precio normal:'}</span> <s>$${pricing.precioBase.toLocaleString("es-CO")}</s></div>` : ''}
                 <div style="display: flex; justify-content: space-between; color: #4ade80; font-size:1.05rem;"><span>Total a pagar:</span> <b>$0 COP</b></div>
             `;
         }
@@ -628,29 +795,39 @@
             }
             iconoEl.textContent = "🎟️";
             nombreEl.textContent = `¡Ganaste ${premioTemporal.label}!`;
+            const sellerTag = pricing.esVendedor
+                ? `<div style="margin-bottom:6px;"><span style="display:inline-block; background:rgba(196,141,252,0.2); border:1px solid #c48dfc; color:#e9d5ff; font-size:0.74rem; font-weight:800; padding:2px 8px; border-radius:999px;">💼 Descuento Exclusivo Vendedor</span></div>`
+                : '';
             detalleEl.innerHTML = `
+                ${sellerTag}
                 <div style="display: flex; justify-content: space-between; margin-bottom:4px;"><span>Beneficio:</span> <b>${premioTemporal.descuentoPorcentaje}% de Descuento</b></div>
-                <div style="display: flex; justify-content: space-between; color: #fbbf24;"><span>Aplica en:</span> <b>Cualquier Pantalla que elijas</b></div>
+                <div style="display: flex; justify-content: space-between; color: #fbbf24;"><span>Aplica en:</span> <b>${pricing.esVendedor ? 'Cualquier Pantalla (sobre Precio Vendedor)' : 'Cualquier Pantalla que elijas'}</b></div>
             `;
         }
         // Si ganó descuento calculado: Activar botón
         else {
             if (btnEnviar) {
                 btnEnviar.style.display = "block";
-                btnEnviar.textContent = "📲 Aceptar Descuento y Enviar Ticket";
+                btnEnviar.textContent = pricing.esVendedor ? "📲 Aceptar Descuento Vendedor y Enviar Ticket" : "📲 Aceptar Descuento y Enviar Ticket";
                 btnEnviar.style.background = "#22c55e";
             }
-            const rebaja = (premioTemporal.precioNormal * premioTemporal.descuentoPorcentaje) / 100;
-            const finalPagar = premioTemporal.precioNormal - rebaja;
+
+            const sellerTag = pricing.usoTarifaVendedor
+                ? `<div style="margin-bottom:6px;"><span style="display:inline-block; background:rgba(196,141,252,0.22); border:1px solid #c48dfc; color:#e9d5ff; font-size:0.74rem; font-weight:800; padding:2px 8px; border-radius:999px;">💼 Tarifa Exclusiva Vendedor</span></div>`
+                : '';
+            const priceLabel = pricing.usoTarifaVendedor ? 'Precio vendedor:' : 'Precio normal:';
+            const discountLabel = pricing.usoTarifaVendedor ? 'Descuento vendedor:' : 'Descuento:';
+            const totalLabel = pricing.usoTarifaVendedor ? 'Total a transferir (Vendedor):' : 'Total a transferir:';
 
             iconoEl.textContent = "🔥";
             nombreEl.textContent = `¡Ganaste ${premioTemporal.label}!`;
             detalleEl.innerHTML = `
+                ${sellerTag}
                 <div style="display: flex; justify-content: space-between; margin-bottom:3px;"><span>Servicio:</span> <b>${premioTemporal.servicio}</b></div>
-                <div style="display: flex; justify-content: space-between; margin-bottom:3px;"><span>Precio normal:</span> <s>${premioTemporal.precioNormal.toLocaleString("es-CO")}</s></div>
-                <div style="display: flex; justify-content: space-between; color: #fbbf24; margin-bottom:3px;"><span>Descuento:</span> -${premioTemporal.descuentoPorcentaje}% (-${rebaja.toLocaleString("es-CO")})</div>
+                <div style="display: flex; justify-content: space-between; margin-bottom:3px;"><span>${priceLabel}</span> <s>$${pricing.precioBase.toLocaleString("es-CO")}</s></div>
+                <div style="display: flex; justify-content: space-between; color: #fbbf24; margin-bottom:3px;"><span>${discountLabel}</span> -${pricing.porcentaje}% (-$${pricing.valorDescuento.toLocaleString("es-CO")})</div>
                 <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.15); margin: 6px 0;">
-                <div style="display: flex; justify-content: space-between; font-size: 15px; color: #4ade80;"><span>Total a transferir:</span> <b>${finalPagar.toLocaleString("es-CO")} COP</b></div>
+                <div style="display: flex; justify-content: space-between; font-size: 15px; color: #4ade80;"><span>${totalLabel}</span> <b>$${pricing.totalPagar.toLocaleString("es-CO")} COP</b></div>
             `;
         }
 
@@ -930,6 +1107,7 @@
             const spinKey = db.ref('clientProfiles/_ruleta_giros_history').push().key;
             ultimoGiroRuletaKey = spinKey;
 
+            const pricingSpin = getRuletaPricingForPrize(pGanador, Boolean(isSeller && sellerName));
             const spinRecord = {
                 id: spinKey,
                 timestamp: Date.now(),
@@ -938,6 +1116,8 @@
                 phone: phone || 'invitado',
                 nombre: nombre,
                 rol: rol, // 'Vendedor' | 'Cliente de Vendedor' | 'Cliente Directo' | 'Invitado'
+                esVendedor: pricingSpin.esVendedor,
+                tarifaAplicada: pricingSpin.usoTarifaVendedor ? 'vendedor' : 'cliente',
                 vendedorAsignado: vendedorAsignado || '',
                 premioId: pGanador.id != null ? pGanador.id : (indiceGanador + 1),
                 premioLabel: pGanador.label || pGanador.servicio || 'Premio',
@@ -945,7 +1125,9 @@
                 tipo: pGanador.tipo || 'descuento',
                 descuentoPorcentaje: pGanador.descuentoPorcentaje || 0,
                 precioNormal: pGanador.precioNormal || 0,
-                precioFinal: (pGanador.tipo === 'pantalla_gratis') ? 0 : Math.max(0, (pGanador.precioNormal || 0) - Math.round(((pGanador.precioNormal || 0) * (pGanador.descuentoPorcentaje || 0)) / 100)),
+                precioVendedor: pricingSpin.usoTarifaVendedor ? pricingSpin.precioBase : (parseFloat(pGanador.precioVendedor) || 0),
+                precioBaseAplicado: pricingSpin.precioBase,
+                precioFinal: pricingSpin.totalPagar,
                 color: pGanador.color || '#ffb703',
                 estado: pGanador.tipo === 'sin_premio' ? 'sin_premio' : 'no_reclamado',
                 aceptoPremio: false,
@@ -1042,8 +1224,9 @@
             }
         }
 
-        // Obtener el nombre real del cliente
-        let nombre = await obtenerNombreCliente(telefono);
+        const esVendedor = isRuletaSellerSession();
+        // Obtener el nombre real del vendedor o cliente
+        let nombre = esVendedor ? getRuletaSellerName() : await obtenerNombreCliente(telefono);
 
         // Si aún no tenemos el nombre o dice 'Cliente', solicitarlo al usuario
         if (!nombre || nombre.toLowerCase() === 'cliente') {
@@ -1056,7 +1239,7 @@
             }
         }
 
-        const usuarioSesion = { nombre, telefono };
+        const usuarioSesion = { nombre, telefono, esVendedor };
         generarYEnviarTicket(premioTemporal, usuarioSesion, config.whatsappAdmin);
         window.cerrarModalRuleta();
     };
@@ -1086,6 +1269,8 @@
         const telCliente = String(usuario.telefono || 'Sin registrar').replace(/\D/g, '').replace(/^57/, '');
         const firma = window.generarFirmaSeguridad(ticketIdNum, premio.descuentoPorcentaje || 0, telCliente);
         const codigoTicket = `${ticketIdNum}-${firma}`;
+        const pricing = getRuletaPricingForPrize(premio, typeof usuario.esVendedor === 'boolean' ? usuario.esVendedor : undefined);
+        const rolEtiqueta = pricing.esVendedor ? 'Vendedor' : 'Cliente';
         let mensaje = "";
 
         // Registrar ticket auténtico en Firebase Realtime Database para validación inmediata
@@ -1096,6 +1281,11 @@
                 firma: firma,
                 premio: premio,
                 usuario: usuario,
+                esVendedor: pricing.esVendedor,
+                tarifaAplicada: pricing.usoTarifaVendedor ? 'vendedor' : 'cliente',
+                precioBaseAplicado: pricing.precioBase,
+                valorDescuento: pricing.valorDescuento,
+                totalPagar: pricing.totalPagar,
                 fecha: fecha,
                 timestamp: Date.now()
             };
@@ -1110,8 +1300,12 @@
                     codigoTicket: codigoTicket,
                     reclamadoAt: Date.now(),
                     reclamadoFecha: fecha,
-                    nombre: usuario.nombre || 'Cliente',
-                    phone: telCliente
+                    nombre: usuario.nombre || rolEtiqueta,
+                    phone: telCliente,
+                    esVendedor: pricing.esVendedor,
+                    tarifaAplicada: pricing.usoTarifaVendedor ? 'vendedor' : 'cliente',
+                    precioBaseAplicado: pricing.precioBase,
+                    precioFinal: pricing.totalPagar
                 }).catch(console.error);
             }
 
@@ -1119,7 +1313,7 @@
             if (telCliente && telCliente.length >= 10) {
                 const hoy = getTodayKey();
                 db.ref(`clientProfiles/_ruleta_logs/${hoy}/${telCliente}`).update({
-                    nombre: usuario.nombre || 'Cliente',
+                    nombre: usuario.nombre || rolEtiqueta,
                     phone: telCliente,
                     aceptoPremio: true,
                     ultimoTicket: ticketIdNum,
@@ -1138,7 +1332,7 @@
                 `Hola Admin, giré la ruleta navideña pero no tuve suerte:\n` +
                 `😢 *Resultado:* Sigue intentando.\n\n` +
                 `Quiero adquirir una pantalla normal.\n` +
-                `👤 *Cliente:* ${usuario.nombre || "Cliente"}\n` +
+                `👤 *${rolEtiqueta}:* ${usuario.nombre || rolEtiqueta}\n` +
                 `📱 *Teléfono:* ${usuario.telefono || "Sin registrar"}\n` +
                 `⏰ *Fecha:* ${fecha}\n` +
                 `---------------------------------------\n` +
@@ -1153,17 +1347,20 @@
         }
         // CASO 2: GANÓ PANTALLA GRATIS
         else if (premio.tipo === "pantalla_gratis") {
+            const headerGratis = pricing.esVendedor
+                ? `💼 *TICKET PREMIO EXCLUSIVO VENDEDOR - STREAMING DPC* 🎟️\n`
+                : `🎟️ *TICKET DE PREMIO - STREAMING DPC* 🎟️\n`;
             mensaje =
-                `🎟️ *TICKET DE PREMIO - STREAMING DPC* 🎟️\n` +
+                headerGratis +
                 `*N° Ticket:* #${ticketIdNum}\n*🔒 Código de Validación:* #${codigoTicket}\n` +
                 `---------------------------------------\n` +
                 `🎉 *¡GANÉ UNA PANTALLA DE REGALO!*\n` +
                 `📺 *Servicio:* ${premio.servicio}\n` +
-                `💰 *Valor normal:* $${(premio.precioNormal || 0).toLocaleString("es-CO")} COP\n` +
+                `💰 *${pricing.usoTarifaVendedor ? 'Valor Vendedor' : 'Valor normal'}:* $${pricing.precioBase.toLocaleString("es-CO")} COP\n` +
                 `🎁 *Descuento aplicado:* 100% (GRATIS)\n` +
                 `💵 *TOTAL A PAGAR:* $0 COP\n` +
                 `---------------------------------------\n` +
-                `👤 *Ganador:* ${usuario.nombre || "Cliente"}\n` +
+                `👤 *${pricing.esVendedor ? 'Vendedor Ganador' : 'Ganador'}:* ${usuario.nombre || rolEtiqueta}\n` +
                 `📱 *Teléfono:* ${usuario.telefono || "Sin registrar"}\n` +
                 `⏰ *Fecha:* ${fecha}\n` +
                 `---------------------------------------\n` +
@@ -1171,20 +1368,24 @@
         }
         // CASO 3: GANÓ DESCUENTO DIRECTO EN PANTALLA
         else if (premio.tipo === "descuento_servicio") {
-            const valorDescuento = ((premio.precioNormal || 0) * (premio.descuentoPorcentaje || 0)) / 100;
-            const totalPagar = (premio.precioNormal || 0) - valorDescuento;
+            const headerDesc = pricing.esVendedor
+                ? `💼 *TICKET DESCUENTO EXCLUSIVO VENDEDOR - STREAMING DPC* 🎟️\n`
+                : `🎟️ *TICKET DE DESCUENTO - STREAMING DPC* 🎟️\n`;
+            const baseLabel = pricing.usoTarifaVendedor ? '💼 *Precio Vendedor:*' : '💵 *Precio Habitual:*';
+            const descLabel = pricing.usoTarifaVendedor ? '🏷️ *Descuento Vendedor:*' : '🏷️ *Descuento:*';
+            const totalLabel = pricing.usoTarifaVendedor ? '🔥 *TOTAL A TRANSFERIR (VENDEDOR):*' : '🔥 *TOTAL A TRANSFERIR:*';
 
             mensaje =
-                `🎟️ *TICKET DE DESCUENTO - STREAMING DPC* 🎟️\n` +
+                headerDesc +
                 `*N° Ticket:* #${ticketIdNum}\n*🔒 Código de Validación:* #${codigoTicket}\n` +
                 `---------------------------------------\n` +
                 `🎯 *Premio obtenido:* ${premio.label}\n` +
                 `📺 *Servicio:* ${premio.servicio}\n` +
-                `💵 *Precio Habitual:* $${(premio.precioNormal || 0).toLocaleString("es-CO")} COP\n` +
-                `🏷️ *Descuento:* -${premio.descuentoPorcentaje}% (-$${valorDescuento.toLocaleString("es-CO")} COP)\n` +
-                `🔥 *TOTAL A TRANSFERIR:* $${totalPagar.toLocaleString("es-CO")} COP\n` +
+                `${baseLabel} $${pricing.precioBase.toLocaleString("es-CO")} COP\n` +
+                `${descLabel} -${pricing.porcentaje}% (-$${pricing.valorDescuento.toLocaleString("es-CO")} COP)\n` +
+                `${totalLabel} $${pricing.totalPagar.toLocaleString("es-CO")} COP\n` +
                 `---------------------------------------\n` +
-                `👤 *Cliente:* ${usuario.nombre || "Cliente"}\n` +
+                `👤 *${rolEtiqueta}:* ${usuario.nombre || rolEtiqueta}\n` +
                 `📱 *Teléfono:* ${usuario.telefono || "Sin registrar"}\n` +
                 `⏰ *Fecha:* ${fecha}\n` +
                 `---------------------------------------\n` +
@@ -1199,13 +1400,16 @@
         }
         // CASO 4: CUPÓN GENERAL
         else if (premio.tipo === "cupon_general") {
+            const headerCupon = pricing.esVendedor
+                ? `💼 *TICKET CUPÓN EXCLUSIVO VENDEDOR - STREAMING DPC* 🎟️\n`
+                : `🎟️ *TICKET CUPÓN GENERAL - STREAMING DPC* 🎟️\n`;
             mensaje =
-                `🎟️ *TICKET CUPÓN GENERAL - STREAMING DPC* 🎟️\n` +
+                headerCupon +
                 `*N° Ticket:* #${ticketIdNum}\n*🔒 Código de Validación:* #${codigoTicket}\n` +
                 `---------------------------------------\n` +
                 `🎯 *Premio:* ${premio.label}\n` +
-                `🏷️ *Beneficio:* ${premio.descuentoPorcentaje}% de descuento en la pantalla que elija.\n` +
-                `👤 *Cliente:* ${usuario.nombre || "Cliente"}\n` +
+                `🏷️ *Beneficio:* ${premio.descuentoPorcentaje}% de descuento ${pricing.esVendedor ? 'sobre Precio de Vendedor en la pantalla que elija.' : 'en la pantalla que elija.'}\n` +
+                `👤 *${rolEtiqueta}:* ${usuario.nombre || rolEtiqueta}\n` +
                 `📱 *Teléfono:* ${usuario.telefono || "Sin registrar"}\n` +
                 `⏰ *Fecha:* ${fecha}\n` +
                 `---------------------------------------\n` +
@@ -1216,7 +1420,7 @@
                 `• Llave Nu: *@CMA736*\n` +
                 `• Llave Be: *@BE346516*\n` +
                 `---------------------------------------\n` +
-                `Admin, confírmame el valor final de la pantalla que deseo para transferirte.`;
+                `Admin, confírmame el valor final ${pricing.esVendedor ? '(tarifa vendedor) ' : ''}de la pantalla que deseo para transferirte.`;
         }
 
         const cleanWa = String(adminPhone).replace(/\D/g, '');
@@ -1312,6 +1516,18 @@
         }
 
         modal.style.display = 'flex';
+
+        // Mostrar insignia exclusiva de Tarifa Vendedor SOLO si hay sesión de vendedor activa
+        const sellerBannerEl = document.getElementById('ruleta-seller-mode-banner');
+        if (sellerBannerEl) {
+            if (isRuletaSellerSession()) {
+                const sName = getRuletaSellerName();
+                sellerBannerEl.style.display = 'flex';
+                sellerBannerEl.innerHTML = `<i class="fa-solid fa-user-tie" style="color:#c48dfc;"></i> <span><strong>MODO VENDEDOR (${sName}):</strong> Los descuentos se aplican automáticamente sobre tu <strong>Precio de Vendedor</strong>.</span>`;
+            } else {
+                sellerBannerEl.style.display = 'none';
+            }
+        }
 
         // Comprobar si el usuario está en el Top 3
         const inTop3 = await window.isUserInTop3Navidad();

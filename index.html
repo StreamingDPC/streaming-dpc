@@ -1613,7 +1613,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-database-compat.js"></script>
     <!-- Lógica Principal -->
-    <script src="ruleta.js?v=3.9.87"></script>
+    <script src="ruleta.js?v=3.9.88"></script>
     <script src="promo-floating.js?v=1.0.0"></script>
     <script src="app.js?v=3.9.95"></script>
     <!-- CRM / Respuestas Selector Modal -->
@@ -1672,6 +1672,8 @@
                 <p style="color: #cbd5e1; font-size: 0.82rem; margin: 6px auto 0 auto; max-width: 420px; line-height: 1.4;">
                     ¡Gira y gana descuentos especiales o pantallas de regalo! Máximo <strong>3 intentos por día</strong>. Al aceptar un premio quedará reservado con tu ticket exclusivo.
                 </p>
+                <!-- Banner exclusivo visible únicamente cuando un vendedor inicia sesión -->
+                <div id="ruleta-seller-mode-banner" style="display: none; margin: 8px auto 0 auto; max-width: 440px; padding: 7px 12px; border-radius: 10px; background: linear-gradient(135deg, rgba(196,141,252,0.18), rgba(114,9,183,0.18)); border: 1px solid rgba(196,141,252,0.55); color: #e9d5ff; font-size: 0.78rem; align-items: center; justify-content: center; gap: 7px; text-align: left;"></div>
             </div>
 
             <!-- Caja de Estado e Intentos -->

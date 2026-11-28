@@ -4315,6 +4315,11 @@
                             <button type="button" onclick="saveRuletaAdminConfig(true)" style="background:#ffb703; border:none; color:black; font-weight:800; padding:5px 16px; border-radius:6px; font-size:0.8rem; cursor:pointer; box-shadow:0 2px 10px rgba(255,183,3,0.35);">
                                 <i class="fa-solid fa-floppy-disk"></i> Guardar Premios Ahora
                             </button>
+                            <button type="button" onclick="syncRuletaSellerPricesFromCatalog(true)"
+                                style="background:rgba(196,141,252,0.16); border:1px solid rgba(196,141,252,0.5); color:#c48dfc; padding:5px 12px; border-radius:6px; font-size:0.78rem; cursor:pointer; font-weight:700;"
+                                title="Rellena automáticamente el Precio Vendedor ($) de cada premio tomando el precio mayorista de tu catálogo de productos">
+                                <i class="fa-solid fa-user-tie"></i> 💼 Sincronizar Precios Vendedor
+                            </button>
                             <button type="button" onclick="resetRuletaStockCounters()"
                                 style="background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.4); color:#ef4444; padding:5px 12px; border-radius:6px; font-size:0.78rem; cursor:pointer; font-weight:700;">
                                 <i class="fa-solid fa-rotate-left"></i> 🔄 Reiniciar Stock
@@ -12647,16 +12652,25 @@
                     return;
                 }
 
+                const isSellerTicket = Boolean(data.esVendedor || data.tarifaAplicada === 'vendedor');
+                const precioBaseTxt = (data.precioBaseAplicado != null && data.precioBaseAplicado > 0)
+                    ? ('$' + Number(data.precioBaseAplicado).toLocaleString('es-CO') + ' COP')
+                    : (data.premio && data.premio.precioNormal ? ('$' + Number(data.premio.precioNormal).toLocaleString('es-CO') + ' COP') : '');
+                const totalPagarTxt = (data.totalPagar != null)
+                    ? (' → Total a transferir: <strong style="color:#4ade80;">$' + Number(data.totalPagar).toLocaleString('es-CO') + ' COP</strong>')
+                    : '';
+
                 resEl.style.background = 'rgba(46, 204, 113, 0.15)';
                 resEl.style.border = '1px solid #2ecc71';
                 resEl.innerHTML = '<div style="color:#2ecc71; font-weight:800; font-size:0.95rem; margin-bottom:4px;">' +
                     '<i class="fa-solid fa-circle-check"></i> TICKET 100% AUTÉNTICO Y VERIFICADO' +
+                    (isSellerTicket ? ' <span style="background:rgba(196,141,252,0.22); border:1px solid #c48dfc; color:#e9d5ff; font-size:0.74rem; padding:2px 8px; border-radius:999px; margin-left:6px;">💼 TARIFA EXCLUSIVA VENDEDOR</span>' : '') +
                 '</div>' +
                 '<div style="color:#fff; font-size:0.83rem;">' +
                     '<strong>N° Ticket:</strong> #' + data.ticketId + ' | <strong>Firma Digital:</strong> #' + (data.codigoCompleto || (data.ticketId + '-' + firmaEsperada)) + '<br>' +
-                    '<strong>Cliente:</strong> ' + (data.usuario && data.usuario.nombre ? data.usuario.nombre : 'Cliente') + ' | <strong>Teléfono:</strong> ' + (data.usuario && data.usuario.telefono ? data.usuario.telefono : 'Sin registrar') + '<br>' +
+                    '<strong>' + (isSellerTicket ? 'Vendedor' : 'Cliente') + ':</strong> ' + (data.usuario && data.usuario.nombre ? data.usuario.nombre : 'Cliente') + ' | <strong>Teléfono:</strong> ' + (data.usuario && data.usuario.telefono ? data.usuario.telefono : 'Sin registrar') + '<br>' +
                     '<strong>Premio Real Ganado:</strong> <span style="color:#fbbf24; font-weight:700;">' + (data.premio && (data.premio.label || data.premio.servicio)) + '</span><br>' +
-                    '<strong>Descuento Real:</strong> ' + descEsperado + '% (' + (data.premio && data.premio.tipo === 'pantalla_gratis' ? 'GRATIS $0' : 'Descuento en pantalla') + ')<br>' +
+                    '<strong>Descuento Real:</strong> ' + descEsperado + '% (' + (data.premio && data.premio.tipo === 'pantalla_gratis' ? 'GRATIS $0' : (isSellerTicket ? 'Sobre Precio Vendedor ' + precioBaseTxt : 'Descuento en pantalla ' + precioBaseTxt)) + ')' + totalPagarTxt + '<br>' +
                     '<small style="color:#94a3b8;">Emitido el: ' + (data.fecha || 'Reciente') + '</small>' +
                 '</div>';
             } catch (err) {
@@ -13002,7 +13016,130 @@
                 currentRuletaAdminPrizes = JSON.parse(JSON.stringify(window.DEFAULT_RULETA_PREMIOS));
             }
 
+            // Autocompletar Precio Vendedor ($) desde el catálogo para premios que aún no lo tengan guardado
+            autoFillRuletaSellerPrices(false);
             renderRuletaAdminPrizesList();
+        };
+
+        function normRuletaMatchText(str) {
+            return String(str || '')
+                .toLowerCase()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function findCatalogProductForRuletaService(servicio, precioNormal) {
+            const list = (typeof dynamicProducts !== 'undefined' && Array.isArray(dynamicProducts)) ? dynamicProducts : [];
+            if (!servicio || list.length === 0) return null;
+
+            const rawNorm = normRuletaMatchText(servicio);
+            if (!rawNorm || rawNorm === 'ninguno' || rawNorm.includes('cualquier')) return null;
+
+            const core = rawNorm
+                .replace(/\b(premium|estandar|fan|pantalla|pantallas|cuenta|completa|plan|basico|mensual|1 mes)\b/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+            if (!core) return null;
+
+            const serviceWantsCombo = /\s\+\s/.test(rawNorm);
+            const serviceWantsPrivate = /\bprivad/.test(rawNorm);
+            const serviceWantsMultiMonth = /\b(2|3|6|12)\s*mes/.test(rawNorm);
+
+            const aliasGroups = [
+                ['hbo', 'hbomax', 'max'],
+                ['disney', 'disney+'],
+                ['prime', 'amazon'],
+                ['paramount', 'paramount+'],
+                ['vix', 'vix+'],
+                ['netflix'],
+                ['crunchyroll'],
+                ['spotify'],
+                ['youtube'],
+                ['apple']
+            ];
+            const serviceAliases = new Set([core, core.replace(/\+/g, '').trim()]);
+            aliasGroups.forEach(group => {
+                if (group.some(tok => core.includes(tok))) {
+                    group.forEach(tok => serviceAliases.add(tok));
+                }
+            });
+
+            let bestProd = null;
+            let bestScore = 0;
+
+            list.forEach(prod => {
+                if (!prod || !prod.name) return;
+                const sPrice = parseFloat(prod.sellerPrice) || 0;
+                if (sPrice <= 0) return;
+
+                const pNorm = normRuletaMatchText(prod.name);
+                const pCore = pNorm
+                    .replace(/\b(premium|estandar|fan|pantalla|pantallas|cuenta|completa|plan|basico|mensual|1 mes)\b/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                const cat = normRuletaMatchText(prod.category || '');
+                const isCombo = /\s\+\s/.test(pNorm) || /^combos/.test(cat);
+                const isPrivate = /\bprivad/.test(pNorm);
+                const isMultiMonth = (parseInt(prod.months, 10) || 1) > 1 || /\b(2|3|6|12)\s*mes/.test(pNorm);
+
+                let score = 0;
+                if (pNorm === rawNorm) score += 100;
+                else if (pCore === core || pCore.replace(/\+/g, '').trim() === core.replace(/\+/g, '').trim()) score += 85;
+                else {
+                    let matchedAlias = false;
+                    serviceAliases.forEach(al => {
+                        if (al.length >= 3 && pCore.includes(al)) matchedAlias = true;
+                    });
+                    if (matchedAlias) score += 55;
+                }
+
+                if (score === 0) return;
+
+                if (isCombo && !serviceWantsCombo) score -= 120;
+                if (isPrivate && !serviceWantsPrivate) score -= 45;
+                if (isMultiMonth && !serviceWantsMultiMonth) score -= 65;
+
+                if (precioNormal > 0 && Math.abs((parseFloat(prod.price) || 0) - precioNormal) < 1) {
+                    score += 35;
+                }
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestProd = prod;
+                }
+            });
+
+            return bestScore >= 45 ? bestProd : null;
+        }
+
+        function autoFillRuletaSellerPrices(forceOverwrite = false) {
+            if (!Array.isArray(currentRuletaAdminPrizes)) return 0;
+            let updated = 0;
+            currentRuletaAdminPrizes.forEach(p => {
+                if (!p || p.tipo === 'sin_premio' || p.tipo === 'cupon_general') return;
+                const currentSellerPrice = parseFloat(p.precioVendedor) || 0;
+                if (!forceOverwrite && currentSellerPrice > 0) return;
+                const prod = findCatalogProductForRuletaService(p.servicio, parseFloat(p.precioNormal) || 0);
+                if (prod && parseFloat(prod.sellerPrice) > 0) {
+                    p.precioVendedor = parseFloat(prod.sellerPrice);
+                    updated++;
+                }
+            });
+            return updated;
+        }
+
+        window.syncRuletaSellerPricesFromCatalog = function(showAlert = true) {
+            const updated = autoFillRuletaSellerPrices(true);
+            renderRuletaAdminPrizesList();
+            if (updated > 0) {
+                window.triggerRuletaAutoSave();
+            }
+            if (showAlert) {
+                alert(updated > 0
+                    ? `💼 ¡Listo! Se sincronizó automáticamente el Precio Vendedor de ${updated} premio(s) desde tu catálogo de productos.`
+                    : 'ℹ️ No se encontraron coincidencias nuevas en tu catálogo de productos con precio de vendedor configurado.');
+            }
         };
 
         // Escucha directa en vivo exclusiva para ruletaConfig
@@ -13198,6 +13335,7 @@
                     const lblEl = document.getElementById("admin-prize-label-" + idx);
                     const servEl = document.getElementById("admin-prize-servicio-" + idx);
                     const precioEl = document.getElementById("admin-prize-precio-" + idx);
+                    const precioVendEl = document.getElementById("admin-prize-precio-vendedor-" + idx);
                     const descEl = document.getElementById("admin-prize-descuento-" + idx);
                     const probEl = document.getElementById("admin-prize-prob-" + idx);
                     const stockEl = document.getElementById("admin-prize-stock-" + idx);
@@ -13207,6 +13345,7 @@
                     if (lblEl) p.label = lblEl.value.trim();
                     if (servEl) p.servicio = servEl.value.trim();
                     if (precioEl) p.precioNormal = parseFloat(precioEl.value) || 0;
+                    if (precioVendEl) p.precioVendedor = parseFloat(precioVendEl.value) || 0;
                     if (descEl) p.descuentoPorcentaje = parseFloat(descEl.value) || 0;
                     if (probEl) p.probabilidad = parseFloat(probEl.value) || 0;
                     if (stockEl) p.stockMaximo = parseInt(stockEl.value) || 0;
@@ -13267,6 +13406,17 @@
                 const isAgotado = (maxStock > 0 && gastados >= maxStock);
                 const prob = (p.probabilidad != null) ? p.probabilidad : 10;
                 const parsed = parsePrizeLinesAdmin(p);
+                const pClient = parseFloat(p.precioNormal) || 0;
+                const pSeller = parseFloat(p.precioVendedor) || 0;
+                const pct = parseFloat(p.descuentoPorcentaje) || 0;
+                const finalClient = Math.max(0, pClient - Math.round((pClient * pct) / 100));
+                const finalSeller = Math.max(0, pSeller - Math.round((pSeller * pct) / 100));
+                const pricePreviewHtml = (p.tipo === 'descuento_servicio' && (pClient > 0 || pSeller > 0))
+                    ? (' · <span style="color:#cbd5e1;">👤 $' + pClient.toLocaleString('es-CO') + ' → <strong style="color:#4ade80;">$' + finalClient.toLocaleString('es-CO') + '</strong></span>' +
+                       (pSeller > 0
+                           ? ' · <span style="color:#c48dfc;">💼 Vendedor: $' + pSeller.toLocaleString('es-CO') + ' → <strong style="color:#e9d5ff;">$' + finalSeller.toLocaleString('es-CO') + '</strong></span>'
+                           : ' · <span style="color:#94a3b8;">💼 Vendedor: auto catálogo</span>'))
+                    : '';
 
                 return '<div id="admin-prize-card-' + idx + '" style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.1); border-left:4px solid ' + (p.color || '#ffb703') + '; border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:8px;">' +
                     '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
@@ -13284,7 +13434,7 @@
                             '</button>' +
                         '</div>' +
                     '</div>' +
-                    '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(115px, 1fr)); gap:8px; font-size:0.75rem;">' +
+                    '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(108px, 1fr)); gap:8px; font-size:0.75rem;">' +
                         '<div>' +
                             '<label style="color:#94a3b8; display:block; margin-bottom:2px;">Tipo:</label>' +
                             '<select id="admin-prize-tipo-' + idx + '" onchange="updateRuletaAdminPrizeFieldLive(' + idx + ', \'tipo\', this.value, true)" style="width:100%; padding:4px 6px; border-radius:6px; background:#15181c; color:white; border:1px solid rgba(255,255,255,0.15); font-size:0.78rem;">' +
@@ -13301,8 +13451,13 @@
                         '</div>' +
                         '<div>' +
                             '<label style="color:#94a3b8; display:block; margin-bottom:2px;">Precio Normal ($):</label>' +
-                            '<input type="number" id="admin-prize-precio-' + idx + '" value="' + (p.precioNormal || 0) + '" placeholder="Ej: 15000" oninput="updateRuletaAdminPrizeFieldLive(' + idx + ', \'precioNormal\', parseFloat(this.value) || 0)" ' +
+                            '<input type="number" id="admin-prize-precio-' + idx + '" value="' + (p.precioNormal || 0) + '" placeholder="Ej: 17000" oninput="updateRuletaAdminPrizeFieldLive(' + idx + ', \'precioNormal\', parseFloat(this.value) || 0)" ' +
                                 'style="width:100%; padding:4px 6px; border-radius:6px; background:#15181c; color:white; border:1px solid rgba(255,255,255,0.15); font-size:0.78rem;">' +
+                        '</div>' +
+                        '<div>' +
+                            '<label style="color:#c48dfc; display:block; margin-bottom:2px; font-weight:700;" title="Solo visible y aplicado cuando un vendedor inicia sesión"><i class="fa-solid fa-user-tie"></i> Precio Vendedor ($):</label>' +
+                            '<input type="number" id="admin-prize-precio-vendedor-' + idx + '" value="' + (p.precioVendedor || 0) + '" placeholder="Auto catálogo" oninput="updateRuletaAdminPrizeFieldLive(' + idx + ', \'precioVendedor\', parseFloat(this.value) || 0)" ' +
+                                'style="width:100%; padding:4px 6px; border-radius:6px; background:#15181c; color:#e9d5ff; font-weight:700; border:1px solid rgba(196,141,252,0.45); font-size:0.78rem;">' +
                         '</div>' +
                         '<div>' +
                             '<label style="color:#94a3b8; display:block; margin-bottom:2px;">Descuento (%):</label>' +
@@ -13321,7 +13476,7 @@
                         '</div>' +
                     '</div>' +
                     '<div style="background:rgba(255,255,255,0.04); padding:6px 10px; border-radius:6px; font-size:0.74rem; color:#94a3b8; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">' +
-                        '<span id="admin-prize-preview-' + idx + '"><i class="fa-solid fa-eye" style="color:#38bdf8;"></i> Se verá: <strong style="color:#ffffff;">"' + parsed.lineaSuperior + '"</strong> / <strong style="color:#fef08a;">"' + parsed.lineaDescuento + '"</strong></span>' +
+                        '<span id="admin-prize-preview-' + idx + '"><i class="fa-solid fa-eye" style="color:#38bdf8;"></i> Se verá: <strong style="color:#ffffff;">"' + parsed.lineaSuperior + '"</strong> / <strong style="color:#fef08a;">"' + parsed.lineaDescuento + '"</strong>' + pricePreviewHtml + '</span>' +
                         '<span>' +
                             '<i class="fa-solid fa-users"></i> Salidos: ' +
                             '<strong style="color:' + (isAgotado ? '#ef4444' : '#4ade80') + ';">' + gastados + ' / ' + (maxStock === 0 ? '∞ Ilimitado' : maxStock) + '</strong>' +
@@ -13336,6 +13491,15 @@
             if (!currentRuletaAdminPrizes[idx]) return;
             currentRuletaAdminPrizes[idx][field] = val;
 
+            if (field === "servicio") {
+                const matchedProd = findCatalogProductForRuletaService(val, parseFloat(currentRuletaAdminPrizes[idx].precioNormal) || 0);
+                if (matchedProd && parseFloat(matchedProd.sellerPrice) > 0) {
+                    currentRuletaAdminPrizes[idx].precioVendedor = parseFloat(matchedProd.sellerPrice);
+                    const pvInput = document.getElementById("admin-prize-precio-vendedor-" + idx);
+                    if (pvInput) pvInput.value = currentRuletaAdminPrizes[idx].precioVendedor;
+                }
+            }
+
             if (field === "descuentoPorcentaje") {
                 const currentLabel = (currentRuletaAdminPrizes[idx].label || "").trim();
                 const numVal = parseFloat(val) || 0;
@@ -13349,8 +13513,20 @@
 
             const previewEl = document.getElementById("admin-prize-preview-" + idx);
             if (previewEl) {
-                const parsed = parsePrizeLinesAdmin(currentRuletaAdminPrizes[idx]);
-                previewEl.innerHTML = '<i class="fa-solid fa-eye" style="color:#38bdf8;"></i> Se verá: <strong style="color:#ffffff;">"' + parsed.lineaSuperior + '"</strong> / <strong style="color:#fef08a;">"' + parsed.lineaDescuento + '"</strong>';
+                const pObj = currentRuletaAdminPrizes[idx];
+                const parsed = parsePrizeLinesAdmin(pObj);
+                const pClient = parseFloat(pObj.precioNormal) || 0;
+                const pSeller = parseFloat(pObj.precioVendedor) || 0;
+                const pct = parseFloat(pObj.descuentoPorcentaje) || 0;
+                const finalClient = Math.max(0, pClient - Math.round((pClient * pct) / 100));
+                const finalSeller = Math.max(0, pSeller - Math.round((pSeller * pct) / 100));
+                const pricePreviewHtml = (pObj.tipo === 'descuento_servicio' && (pClient > 0 || pSeller > 0))
+                    ? (' · <span style="color:#cbd5e1;">👤 $' + pClient.toLocaleString('es-CO') + ' → <strong style="color:#4ade80;">$' + finalClient.toLocaleString('es-CO') + '</strong></span>' +
+                       (pSeller > 0
+                           ? ' · <span style="color:#c48dfc;">💼 Vendedor: $' + pSeller.toLocaleString('es-CO') + ' → <strong style="color:#e9d5ff;">$' + finalSeller.toLocaleString('es-CO') + '</strong></span>'
+                           : ' · <span style="color:#94a3b8;">💼 Vendedor: auto catálogo</span>'))
+                    : '';
+                previewEl.innerHTML = '<i class="fa-solid fa-eye" style="color:#38bdf8;"></i> Se verá: <strong style="color:#ffffff;">"' + parsed.lineaSuperior + '"</strong> / <strong style="color:#fef08a;">"' + parsed.lineaDescuento + '"</strong>' + pricePreviewHtml;
             }
 
             if (field === "color") {
@@ -13395,6 +13571,7 @@
                 tipo: "descuento_servicio",
                 servicio: "Cualquier Pantalla",
                 precioNormal: 15000,
+                precioVendedor: 0,
                 descuentoPorcentaje: 20,
                 probabilidad: 10,
                 stockMaximo: 0,
