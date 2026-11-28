@@ -23823,6 +23823,10 @@
                 // Estado / Decisión
                 let estadoBadge = '';
                 let waActionBtn = '';
+                const fechaGiroStr = (item.fecha && item.fecha !== 'N/A')
+                    ? String(item.fecha).trim()
+                    : (item.timestamp ? new Date(item.timestamp).toLocaleString('es-CO', { timeZone: 'America/Bogota' }) : '');
+                const fechaBloque = fechaGiroStr ? `\n\n📅 ${fechaGiroStr}` : '';
 
                 if (item.aceptoPremio || item.estado === 'reclamado') {
                     estadoBadge = `
@@ -23834,7 +23838,7 @@
                         </div>
                     `;
 
-                    const waMsg = `¡Hola ${item.nombre || 'amigo'}! 👋 Confirmamos tu ticket de la Ruleta Navideña *${item.ticketId || ''}* (${item.premioLabel}).${precioBloque}\n\nEstamos listos para entregarte tu premio. 🎁`;
+                    const waMsg = `¡Hola ${item.nombre || 'amigo'}! 👋 Confirmamos tu ticket de la Ruleta Navideña *${item.ticketId || ''}* (${item.premioLabel}).${fechaBloque}${precioBloque}\n\nEstamos listos para entregarte tu premio. 🎁`;
                     waActionBtn = cleanPhone && cleanPhone !== 'invitado' ? `
                         <a href="https://api.whatsapp.com/send?phone=57${cleanPhone}&text=${encodeURIComponent(waMsg)}" target="_blank"
                             style="display:inline-flex; align-items:center; gap:4px; background:rgba(37, 211, 102, 0.15); border:1px solid #25D366; color:#25D366; padding:4px 8px; border-radius:6px; font-size:0.75rem; font-weight:700; text-decoration:none;">
@@ -23866,7 +23870,7 @@
                         </div>
                     `;
 
-                    const rescueMsg = `¡Hola ${item.nombre || 'amigo'}! 👋 Vimos que en la Ruleta Navideña ganaste *${item.premioLabel}* pero no reclamaste tu ticket. 🎁 ¡Aún puedes aprovecharlo hoy para tu compra o renovación!${precioBloque}\n\n¿Deseas activarlo ahora?`;
+                    const rescueMsg = `¡Hola ${item.nombre || 'amigo'}! 👋 Vimos que en la Ruleta Navideña ganaste *${item.premioLabel}* pero no reclamaste tu ticket. 🎁 ¡Aún puedes aprovecharlo hoy para tu compra o renovación!${fechaBloque}${precioBloque}\n\n¿Deseas activarlo ahora?`;
                     
                     if (!cleanPhone || cleanPhone === 'invitado') {
                         waActionBtn = '<span style="color:#666;">-</span>';
