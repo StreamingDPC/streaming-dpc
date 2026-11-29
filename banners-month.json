@@ -174,6 +174,17 @@
   },
   {
     "badge": "Estreno 1 Dic",
+    "title": "El Sueño De Un Chico De Favela",
+    "desc": "Estreno exclusivo del 1 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/1/el sueño de un chico de favela.mp4",
+    "day": 1,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 1 Dic",
     "title": "Eragon",
     "desc": "Estreno exclusivo del 1 de Diciembre • Streaming DPC",
     "img": "",
@@ -750,7 +761,7 @@
     "desc": "Estreno exclusivo del 2 de Noviembre • Streaming DPC",
     "img": "",
     "btnText": "Ver Video",
-    "btnLink": "videos/2/publi streaming.mp4",
+    "btnLink": "videos/Noviembre/2/publi streaming.mp4",
     "day": 2,
     "month": "Noviembre",
     "monthAbbr": "Nov"
@@ -761,7 +772,7 @@
     "desc": "Estreno exclusivo del 2 de Noviembre • Streaming DPC",
     "img": "",
     "btnText": "Ver Video",
-    "btnLink": "videos/2/WhatsApp Video 2026-11-12 at 5.46.44 PM.mp4",
+    "btnLink": "videos/Noviembre/2/WhatsApp Video 2026-11-12 at 5.46.44 PM.mp4",
     "day": 2,
     "month": "Noviembre",
     "monthAbbr": "Nov"
@@ -772,7 +783,7 @@
     "desc": "Estreno exclusivo del 2 de Noviembre • Streaming DPC",
     "img": "",
     "btnText": "Ver Video",
-    "btnLink": "videos/2/WhatsApp Video 2026-11-12 at 5.47.12 PM (1).mp4",
+    "btnLink": "videos/Noviembre/2/WhatsApp Video 2026-11-12 at 5.47.12 PM (1).mp4",
     "day": 2,
     "month": "Noviembre",
     "monthAbbr": "Nov"
@@ -783,7 +794,7 @@
     "desc": "Estreno exclusivo del 2 de Noviembre • Streaming DPC",
     "img": "",
     "btnText": "Ver Video",
-    "btnLink": "videos/2/WhatsApp Video 2026-11-12 at 5.47.12 PM.mp4",
+    "btnLink": "videos/Noviembre/2/WhatsApp Video 2026-11-12 at 5.47.12 PM.mp4",
     "day": 2,
     "month": "Noviembre",
     "monthAbbr": "Nov"
