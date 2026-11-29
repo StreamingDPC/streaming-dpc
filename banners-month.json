@@ -8,6 +8,83 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 3 Dic",
+    "title": "Las Llamas Del Poder",
+    "desc": "Estreno exclusivo del 3 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/3/las llamas del poder.mp4",
+    "day": 3,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 3 Dic",
+    "title": "Las Locuras De Mi Novia Feminista",
+    "desc": "Estreno exclusivo del 3 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/3/las locuras de mi novia feminista.mp4",
+    "day": 3,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 3 Dic",
+    "title": "Los Vencedores",
+    "desc": "Estreno exclusivo del 3 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/3/los vencedores.mp4",
+    "day": 3,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 3 Dic",
+    "title": "Marcos Otro Mundo Es Posible (1)",
+    "desc": "Estreno exclusivo del 3 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/3/marcos otro mundo es posible (1).mp4",
+    "day": 3,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 3 Dic",
+    "title": "Memorias Postumas",
+    "desc": "Estreno exclusivo del 3 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/3/memorias postumas.mp4",
+    "day": 3,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 3 Dic",
+    "title": "Orgullo Y Perjuicio (1)",
+    "desc": "Estreno exclusivo del 3 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/3/orgullo y perjuicio (1).mp4",
+    "day": 3,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 3 Dic",
+    "title": "Secretos (1)",
+    "desc": "Estreno exclusivo del 3 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/3/secretos (1).mp4",
+    "day": 3,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 2 Dic",
     "title": "Atrapada En Las Vacaciones (1)",
     "desc": "Estreno exclusivo del 2 de Diciembre • Streaming DPC",
