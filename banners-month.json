@@ -163,6 +163,17 @@
   },
   {
     "badge": "Estreno 1 Dic",
+    "title": "Doña Lourdes",
+    "desc": "Estreno exclusivo del 1 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/1/doña lourdes.mp4",
+    "day": 1,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 1 Dic",
     "title": "Eragon",
     "desc": "Estreno exclusivo del 1 de Diciembre • Streaming DPC",
     "img": "",
@@ -190,6 +201,17 @@
     "img": "",
     "btnText": "Ver Video",
     "btnLink": "videos/Diciembre/1/flora y ulysses.mp4",
+    "day": 1,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 1 Dic",
+    "title": "Las Victimas Del Dia",
+    "desc": "Estreno exclusivo del 1 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/1/las victimas del dia.mp4",
     "day": 1,
     "month": "Diciembre",
     "monthAbbr": "Dic"
@@ -311,6 +333,17 @@
     "img": "",
     "btnText": "Ver Video",
     "btnLink": "videos/Diciembre/1/un campo abierto.mp4",
+    "day": 1,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 1 Dic",
+    "title": "We Bought A Zoo",
+    "desc": "Estreno exclusivo del 1 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/1/we bought a zoo.mp4",
     "day": 1,
     "month": "Diciembre",
     "monthAbbr": "Dic"
