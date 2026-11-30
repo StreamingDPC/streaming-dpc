@@ -64,6 +64,17 @@
   },
   {
     "badge": "Estreno 4 Dic",
+    "title": "Enmienda 14",
+    "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/4/enmienda 14.mp4",
+    "day": 4,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 4 Dic",
     "title": "Fraggle Rock",
     "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
     "img": "",
