@@ -8,6 +8,127 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 4 Dic",
+    "title": "12 12 12",
+    "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/4/12 12 12.mp4",
+    "day": 4,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 4 Dic",
+    "title": "El Amor Es Ciego Sudafrica",
+    "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/4/el amor es ciego sudafrica.mp4",
+    "day": 4,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 4 Dic",
+    "title": "El Criadero",
+    "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/4/el criadero.mp4",
+    "day": 4,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 4 Dic",
+    "title": "El Diario De Greg",
+    "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/4/el diario de greg.mp4",
+    "day": 4,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 4 Dic",
+    "title": "El Partido",
+    "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/4/el partido.mp4",
+    "day": 4,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 4 Dic",
+    "title": "Fraggle Rock",
+    "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/4/fraggle rock.mp4",
+    "day": 4,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 4 Dic",
+    "title": "La Galerista",
+    "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/4/la galerista.mp4",
+    "day": 4,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 4 Dic",
+    "title": "Quien Mato A La Viuda Del Banquero",
+    "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/4/quien mato a la viuda del banquero.mp4",
+    "day": 4,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 4 Dic",
+    "title": "Si Solo Pudiera Imaginar 2",
+    "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/4/si solo pudiera imaginar 2.mp4",
+    "day": 4,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 4 Dic",
+    "title": "Solo En Florida",
+    "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/4/solo en florida.mp4",
+    "day": 4,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 4 Dic",
+    "title": "Todo El Amor Que Guardamos",
+    "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/4/todo el amor que guardamos.mp4",
+    "day": 4,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 3 Dic",
     "title": "Las Llamas Del Poder",
     "desc": "Estreno exclusivo del 3 de Diciembre • Streaming DPC",
