@@ -411,6 +411,9 @@
             } catch (e) {
                 console.warn('Error verificando OTP:', e);
             }
+            if (typeof window.processPendingStockDeductions === 'function') {
+                setTimeout(() => window.processPendingStockDeductions(), 800);
+            }
         });
 
         // Ensure original logout overrides clear firebase session
@@ -7390,6 +7393,7 @@
                         if (recent && (now - recent.time < 3500)) {
                             if (recent.active !== undefined) p.active = recent.active;
                             if (recent.inStock !== undefined) p.inStock = recent.inStock;
+                            if (recent.stock !== undefined) p.stock = recent.stock;
                         }
                     });
                     dynamicProducts = incomingProds;
@@ -7429,6 +7433,9 @@
                     if (window.renderDatabaseTab && document.getElementById('tab-basedatos')?.classList.contains('active') && _dbDirtyPhones.size === 0) {
                         renderDatabaseTab();
                     }
+                }
+                if (typeof window.processPendingStockDeductions === 'function') {
+                    window.processPendingStockDeductions(data.sellerSales || {}, data.clientSales || {});
                 }
             } else {
                 console.warn("Snapshot is EMPTY (null)!");
@@ -10064,6 +10071,171 @@
                 alert('🔴 Error guardando catálogo: ' + err.message);
             }
         }
+
+        // 🔄 DESCUENTO AUTOMÁTICO Y AUTENTICADO DE STOCK (Tienda Web + Vendedores + Ventas Manuales)
+        let _isProcessingPendingStock = false;
+        const _processedStockDeductionIds = new Set();
+
+        window.deductProductsStockAuthenticated = async function (itemsToDeduct) {
+            if (!Array.isArray(itemsToDeduct) || itemsToDeduct.length === 0) return { updated: [] };
+            if (!Array.isArray(dynamicProducts) || dynamicProducts.length === 0) return { updated: [] };
+
+            const grouped = new Map();
+            itemsToDeduct.forEach(item => {
+                if (!item) return;
+                let idx = dynamicProducts.findIndex(p => p && String(p.id) === String(item.id));
+                if (idx === -1 && item.name) {
+                    const normName = String(item.name).trim().toLowerCase();
+                    idx = dynamicProducts.findIndex(p => p && String(p.name || '').trim().toLowerCase() === normName);
+                }
+                if (idx === -1) return;
+                const qty = Math.max(1, parseInt(item.qty, 10) || 1);
+                const reserveUser = item.reserveUser || null;
+                const key = `${idx}::${reserveUser || 'main'}`;
+                const existing = grouped.get(key) || { idx, reserveUser, qty: 0 };
+                existing.qty += qty;
+                grouped.set(key, existing);
+            });
+
+            if (grouped.size === 0) return { updated: [] };
+
+            const user = firebase.auth().currentUser;
+            const token = user ? await user.getIdToken() : null;
+            const updated = [];
+            let failed = 0;
+
+            for (const entry of grouped.values()) {
+                const p = dynamicProducts[entry.idx];
+                if (!p) continue;
+
+                if (entry.reserveUser && p.reserveRules && p.reserveRules[entry.reserveUser]) {
+                    const prevR = parseInt(p.reserveRules[entry.reserveUser].stock, 10);
+                    if (!isNaN(prevR) && prevR > 0) {
+                        const nextR = Math.max(0, prevR - entry.qty);
+                        p.reserveRules[entry.reserveUser].stock = nextR;
+                        try {
+                            if (token) {
+                                const rUrl = `https://streamingdpc-7e7fa-default-rtdb.firebaseio.com/products/${entry.idx}/reserveRules/${encodeURIComponent(entry.reserveUser)}/stock.json?auth=${token}`;
+                                const resp = await fetch(rUrl, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nextR) });
+                                if (!resp.ok) throw new Error(await resp.text());
+                            } else {
+                                await db.ref(`products/${entry.idx}/reserveRules/${entry.reserveUser}/stock`).set(nextR);
+                            }
+                            updated.push({ idx: entry.idx, name: p.name, reserveUser: entry.reserveUser, from: prevR, to: nextR });
+                        } catch (err) {
+                            failed++;
+                            p.reserveRules[entry.reserveUser].stock = prevR;
+                            console.warn('[Admin Stock] Error actualizando reserva:', err);
+                        }
+                    }
+                } else {
+                    const prevS = parseInt(p.stock, 10) || 0;
+                    if (prevS > 0) {
+                        const prevInStock = p.inStock !== false;
+                        const nextS = Math.max(0, prevS - entry.qty);
+                        const nextInStock = nextS <= 0 ? false : prevInStock;
+                        p.stock = nextS;
+                        p.inStock = nextInStock;
+                        _recentProductToggles.set(entry.idx, {
+                            ...(_recentProductToggles.get(entry.idx) || {}),
+                            stock: nextS,
+                            inStock: nextInStock,
+                            time: Date.now()
+                        });
+                        try {
+                            if (token) {
+                                const pUrl = `https://streamingdpc-7e7fa-default-rtdb.firebaseio.com/products/${entry.idx}.json?auth=${token}`;
+                                const resp = await fetch(pUrl, {
+                                    method: 'PATCH',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ stock: nextS, inStock: nextInStock })
+                                });
+                                if (!resp.ok) throw new Error(await resp.text());
+                            } else {
+                                await db.ref(`products/${entry.idx}`).update({ stock: nextS, inStock: nextInStock });
+                            }
+                            updated.push({ idx: entry.idx, name: p.name, from: prevS, to: nextS, inStock: nextInStock });
+                        } catch (err) {
+                            failed++;
+                            p.stock = prevS;
+                            p.inStock = prevInStock;
+                            console.warn('[Admin Stock] Error actualizando stock de producto:', err);
+                        }
+                    }
+                }
+            }
+
+            if (updated.length > 0 && typeof renderAdminList === 'function') {
+                renderAdminList();
+            }
+            return { updated, failed };
+        };
+
+        window.processPendingStockDeductions = async function (sellerSalesObj, clientSalesObj) {
+            if (_isProcessingPendingStock) return;
+            const user = firebase.auth().currentUser;
+            if (!user) return;
+            if (!Array.isArray(dynamicProducts) || dynamicProducts.length === 0) return;
+
+            const sSales = sellerSalesObj || globalSellerSalesDataStore || {};
+            const cSales = clientSalesObj || allClientSalesMap || {};
+
+            // Agrupar por stockDeductionId (o ruta única) para garantizar cero descuentos duplicados
+            const pendingGroups = new Map();
+            const collectFromRoot = (rootName, rootObj) => {
+                if (!rootObj || typeof rootObj !== 'object') return;
+                Object.entries(rootObj).forEach(([bucketKey, salesMap]) => {
+                    if (!salesMap || typeof salesMap !== 'object') return;
+                    Object.entries(salesMap).forEach(([saleKey, sale]) => {
+                        if (!sale || typeof sale !== 'object') return;
+                        if (sale.stockPendingDeduction !== true || sale.stockDeducted === true) return;
+                        const dedId = sale.stockDeductionId || `${rootName}/${bucketKey}/${saleKey}`;
+                        if (_processedStockDeductionIds.has(dedId)) return;
+                        const path = `${rootName}/${bucketKey}/${saleKey}`;
+                        if (!pendingGroups.has(dedId)) {
+                            const items = Array.isArray(sale.stockDeductionItems) && sale.stockDeductionItems.length > 0
+                                ? sale.stockDeductionItems
+                                : (Array.isArray(sale.items) ? sale.items.map(i => ({ id: i.id, name: i.name, qty: 1, reserveUser: i._usingReserve || null })) : []);
+                            pendingGroups.set(dedId, { dedId, items, paths: [path] });
+                        } else {
+                            pendingGroups.get(dedId).paths.push(path);
+                        }
+                    });
+                });
+            };
+
+            collectFromRoot('sellerSales', sSales);
+            collectFromRoot('clientSales', cSales);
+
+            if (pendingGroups.size === 0) return;
+
+            _isProcessingPendingStock = true;
+            try {
+                for (const group of pendingGroups.values()) {
+                    _processedStockDeductionIds.add(group.dedId);
+                    const result = await window.deductProductsStockAuthenticated(group.items);
+                    if (result.failed > 0) {
+                        _processedStockDeductionIds.delete(group.dedId);
+                        continue;
+                    }
+                    const updates = {};
+                    const nowTs = Date.now();
+                    group.paths.forEach(p => {
+                        updates[`${p}/stockPendingDeduction`] = false;
+                        updates[`${p}/stockDeducted`] = true;
+                        updates[`${p}/stockDeductedAt`] = nowTs;
+                    });
+                    await db.ref().update(updates);
+                    if (result.updated.length > 0) {
+                        console.log('[Admin Stock Sync] Descuento aplicado automáticamente:', result.updated);
+                    }
+                }
+            } catch (err) {
+                console.warn('[Admin Stock Sync] Error procesando cola de stock:', err);
+            } finally {
+                _isProcessingPendingStock = false;
+            }
+        };
 
         // Función duplicada de saveConfig() eliminada para preservar la estabilidad de Firebase Sync
         function renderEstrenosList() {
@@ -18176,9 +18348,14 @@
 
             if (saleData.items.length > 0) {
                 try {
+                    saleData.stockDeducted = true;
+                    saleData.stockPendingDeduction = false;
                     const baseCleanEdit = String(currentEditingClientPhone).replace(/^57/, '');
                     await db.ref(`clientSales/${currentEditingClientPhone}`).push(saleData);
                     await db.ref(`sellerSales/${saleData.sellerName}`).push(saleData);
+                    if (typeof window.deductProductsStockAuthenticated === 'function') {
+                        await window.deductProductsStockAuthenticated(saleData.items.map(i => ({ id: i.id, name: i.name, qty: 1 })));
+                    }
                     await db.ref(`clientProfiles/${currentEditingClientPhone}/codeAttemptUsed`).remove();
                     await db.ref(`clientProfiles/${baseCleanEdit}/codeAttemptUsed`).remove();
                     await db.ref(`clientProfiles/57${baseCleanEdit}/codeAttemptUsed`).remove();
@@ -18363,8 +18540,13 @@
 
                 // Guardar como venta inicial si se seleccionó producto, o registro vacío si no
                 if (saleData.items.length > 0) {
+                    saleData.stockDeducted = true;
+                    saleData.stockPendingDeduction = false;
                     await db.ref(`clientSales/${phoneStr}`).push(saleData);
                     await db.ref(`sellerSales/${saleData.sellerName}`).push(saleData);
+                    if (typeof window.deductProductsStockAuthenticated === 'function') {
+                        await window.deductProductsStockAuthenticated(saleData.items.map(i => ({ id: i.id, name: i.name, qty: 1 })));
+                    }
 
                     let catDebug = saleData.items.map(i => i.category || 'SIN_CATEGORIA').join(', ');
                     let combo2Val = storeConfig.incentiveCombo2;

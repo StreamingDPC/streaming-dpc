@@ -1782,8 +1782,18 @@ function applySmartSearch() {
 }
 
 function addToCart(productId) {
-    const product = products.find(p => p.id === productId);
-    if (product) cart.push({ ...product });
+    const product = products.find(p => p && String(p.id) === String(productId));
+    if (product) {
+        const numericStock = parseInt(product.stock, 10) || 0;
+        if (numericStock > 0 && !product._usingReserve) {
+            const alreadyInCart = cart.filter(c => c && String(c.id) === String(product.id)).length;
+            if (alreadyInCart >= numericStock) {
+                alert(`⚠️ Solo queda${numericStock === 1 ? '' : 'n'} ${numericStock} unidad${numericStock === 1 ? '' : 'es'} disponible${numericStock === 1 ? '' : 's'} de "${product.name}".`);
+                return;
+            }
+        }
+        cart.push({ ...product });
+    }
     updateCartUI();
 
     // Simple toast or feedback
@@ -5788,6 +5798,112 @@ function setupEventListeners() {
 
         const isSellerSaleOrder = isSellerMode || publicSellerRef || extrasOriginalOwner;
 
+        // 🔄 Descuento de Stock (Directo si Firebase permite escritura en /products/$idx; si requiere Auth Admin, encola en el pedido para descuento automático en Admin)
+        const stockDeductionId = `stk_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        const stockDeductionPlan = new Map();
+        stats.processedCart.forEach(item => {
+            let pIdx = products.findIndex(p => p && String(p.id) === String(item.id));
+            if (pIdx === -1 && item.name) {
+                const normItemName = String(item.name).trim().toLowerCase();
+                pIdx = products.findIndex(p => p && String(p.name || '').trim().toLowerCase() === normItemName);
+            }
+            if (pIdx === -1) return;
+            const productDbNode = products[pIdx];
+            if (item._usingReserve && productDbNode.reserveRules && productDbNode.reserveRules[item._usingReserve]) {
+                const rRule = productDbNode.reserveRules[item._usingReserve];
+                const currentRStock = parseInt(rRule.stock, 10);
+                if (!isNaN(currentRStock) && currentRStock > 0) {
+                    const key = `${pIdx}::reserve::${item._usingReserve}`;
+                    const entry = stockDeductionPlan.get(key) || {
+                        idx: pIdx,
+                        id: productDbNode.id,
+                        name: productDbNode.name,
+                        reserveUser: item._usingReserve,
+                        qty: 0
+                    };
+                    entry.qty += 1;
+                    stockDeductionPlan.set(key, entry);
+                }
+            } else {
+                const currentStock = parseInt(productDbNode.stock, 10) || 0;
+                if (currentStock > 0) {
+                    const key = `${pIdx}::main`;
+                    const entry = stockDeductionPlan.get(key) || {
+                        idx: pIdx,
+                        id: productDbNode.id,
+                        name: productDbNode.name,
+                        reserveUser: null,
+                        qty: 0
+                    };
+                    entry.qty += 1;
+                    stockDeductionPlan.set(key, entry);
+                }
+            }
+        });
+
+        const failedStockDeductions = [];
+        let anyStockWrittenDirectly = false;
+        for (const entry of stockDeductionPlan.values()) {
+            const productDbNode = products[entry.idx];
+            if (!productDbNode) continue;
+            if (entry.reserveUser && productDbNode.reserveRules && productDbNode.reserveRules[entry.reserveUser]) {
+                const prevR = parseInt(productDbNode.reserveRules[entry.reserveUser].stock, 10) || 0;
+                const nextR = Math.max(0, prevR - entry.qty);
+                try {
+                    await db.ref(`products/${entry.idx}/reserveRules/${entry.reserveUser}/stock`).set(nextR);
+                    productDbNode.reserveRules[entry.reserveUser].stock = nextR;
+                    anyStockWrittenDirectly = true;
+                } catch (stockErr) {
+                    console.warn('[Stock] Escritura directa en reserva bloqueada por reglas Firebase; encolando para Admin:', stockErr?.message || stockErr);
+                    failedStockDeductions.push({
+                        id: entry.id,
+                        name: entry.name,
+                        qty: entry.qty,
+                        reserveUser: entry.reserveUser
+                    });
+                }
+            } else {
+                const prevS = parseInt(productDbNode.stock, 10) || 0;
+                const nextS = Math.max(0, prevS - entry.qty);
+                const nextInStock = nextS <= 0 ? false : (productDbNode.inStock !== false);
+                try {
+                    await db.ref(`products/${entry.idx}`).update({
+                        stock: nextS,
+                        inStock: nextInStock
+                    });
+                    productDbNode.stock = nextS;
+                    productDbNode.inStock = nextInStock;
+                    anyStockWrittenDirectly = true;
+                } catch (stockErr) {
+                    console.warn('[Stock] Escritura directa en /products bloqueada por reglas Firebase; encolando para Admin:', stockErr?.message || stockErr);
+                    failedStockDeductions.push({
+                        id: entry.id,
+                        name: entry.name,
+                        qty: entry.qty,
+                        reserveUser: null
+                    });
+                }
+            }
+        }
+
+        if (anyStockWrittenDirectly) {
+            if (typeof saveCatalogCache === 'function') saveCatalogCache(null, products);
+            const activeTabBtn = document.querySelector('.tab-btn.active');
+            if (activeTabBtn && typeof renderProducts === 'function') renderProducts(activeTabBtn.dataset.tab);
+        }
+
+        if (stockDeductionPlan.size > 0) {
+            saleData.stockDeductionId = stockDeductionId;
+            if (failedStockDeductions.length > 0) {
+                saleData.stockDeducted = false;
+                saleData.stockPendingDeduction = true;
+                saleData.stockDeductionItems = failedStockDeductions;
+            } else {
+                saleData.stockDeducted = true;
+                saleData.stockPendingDeduction = false;
+            }
+        }
+
         if (window.renewalSaleId) {
             // UPDATE EL MISMO REGISTRO, NO GENERAR UNO NUEVO
             if (isSellerSaleOrder || window.renewalSource === 'seller') {
@@ -5835,7 +5951,11 @@ function setupEventListeners() {
                 // DIRECTO / GLOBAL: Guardar en clientSales y en sellerSales/Página Web Oficial
                 db.ref(`sellerSales/Página Web Oficial`).push(saleData);
                 if (cleanPhoneTracking && cleanPhoneTracking.length > 5) {
-                    db.ref(`clientSales/${cleanPhoneTracking}`).push(saleData);
+                    // Evitar doble cola en la copia espejo de clientSales
+                    const clientMirrorSale = saleData.stockPendingDeduction
+                        ? { ...saleData, stockPendingDeduction: false, stockMirrorOnly: true }
+                        : saleData;
+                    db.ref(`clientSales/${cleanPhoneTracking}`).push(clientMirrorSale);
                 }
             }
 
@@ -5853,30 +5973,6 @@ function setupEventListeners() {
             }
         }
         // Fin de guardado en DB (Detalle 1: Corregido para que guarde siempre)
-
-        let updatedProducts = false;
-        stats.processedCart.forEach(item => {
-            const productDbNode = products.find(p => p.id === item.id);
-            if (productDbNode) {
-                if (item._usingReserve && productDbNode.reserveRules && productDbNode.reserveRules[item._usingReserve]) {
-                    let currentRStock = productDbNode.reserveRules[item._usingReserve].stock;
-                    if (currentRStock !== null && currentRStock !== undefined && currentRStock > 0) {
-                        productDbNode.reserveRules[item._usingReserve].stock = currentRStock - 1;
-                        updatedProducts = true;
-                    }
-                } else if (productDbNode.stock > 0) {
-                    productDbNode.stock -= 1;
-                    if (productDbNode.stock <= 0) {
-                        productDbNode.stock = 0;
-                        productDbNode.inStock = false;
-                    }
-                    updatedProducts = true;
-                }
-            }
-        });
-        if (updatedProducts) {
-            db.ref('products').set(products);
-        }
 
         const finalizeCheckout = (sellerStoreData) => {
             let checkoutWhatsappNumber = storeConfig.whatsappNumber;
