@@ -654,6 +654,12 @@
                             style="width: auto; padding: 0.45rem 0.9rem; border-radius: 10px; background: rgba(255, 71, 87, 0.15); border: 1px solid #ff4757; color: #ff4757; font-weight: bold; font-size: 0.82rem; cursor: pointer; display: flex; align-items: center; gap: 0.45rem;">
                             <i class="fa-solid fa-fire"></i> Black Friday Masivo (Combos)
                         </button>
+                        <input type="file" id="batch-promo-imgs-input" accept=".json" style="display:none;" onchange="applyBatchPromoImagesJson(this)">
+                        <button type="button" id="btn-batch-promo-imgs" onclick="document.getElementById('batch-promo-imgs-input').click()"
+                            style="background: linear-gradient(135deg, #00d2d3, #0984e3); color: #fff; border: none; padding: 6px 14px; border-radius: 10px; font-size: 0.78rem; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,210,211,0.3);"
+                            title="Sube promos_diciembre_web.json para actualizar automáticamente las 42 imágenes de Promociones del Mes en 1 clic">
+                            <i class="fa-solid fa-images"></i> 📅 Actualizar Imágenes Promos (Mes)
+                        </button>
                     </div>
                 </div>
                 <!-- Buscador Inteligente en Gestionar Productos -->
@@ -9320,6 +9326,102 @@
             } catch (err) {
                 console.error(err);
                 alert('Error al sincronizar precios: ' + err.message);
+            }
+        };
+
+        window.applyBatchPromoImagesJson = async function (fileInput) {
+            const file = fileInput && fileInput.files && fileInput.files[0];
+            if (!file) return;
+            const btn = document.getElementById('btn-batch-promo-imgs');
+            const oldBtnHtml = btn ? btn.innerHTML : '';
+
+            try {
+                const rawText = await file.text();
+                const data = JSON.parse(rawText);
+                const groups = Array.isArray(data && data.groups) ? data.groups : [];
+                if (groups.length === 0) {
+                    return alert('⚠️ El archivo JSON no contiene grupos de imágenes válidos.');
+                }
+
+                const tasks = [];
+                groups.forEach(g => {
+                    if (!g || !g.image || !Array.isArray(g.indices)) return;
+                    g.indices.forEach(idx => {
+                        if (dynamicProducts && dynamicProducts[idx]) {
+                            tasks.push({ idx, image: g.image, file: g.file || '' });
+                        }
+                    });
+                });
+
+                if (tasks.length === 0) {
+                    return alert('⚠️ No se encontraron productos coincidentes cargados en memoria.');
+                }
+
+                const monthLabel = data.month || 'nuevo mes';
+                const ok = confirm(
+                    `📅 ¿Actualizar automáticamente las imágenes de ${tasks.length} productos de "Promociones del Mes" a ${monthLabel}?\n\n` +
+                    `• Solo se reemplaza la imagen (no se toca ningún precio, nombre ni stock).\n` +
+                    `• Los cambios se guardan en tiempo real en Firebase para tu página.`
+                );
+                if (!ok) return;
+
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Actualizando 0/${tasks.length}...`;
+                }
+
+                let token = null;
+                try {
+                    const user = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
+                    if (user) token = await user.getIdToken();
+                } catch (_) {}
+
+                let updated = 0;
+                let failed = 0;
+
+                for (let i = 0; i < tasks.length; i++) {
+                    const t = tasks[i];
+                    try {
+                        if (token) {
+                            const url = `https://streamingdpc-7e7fa-default-rtdb.firebaseio.com/products/${t.idx}/image.json?auth=${token}`;
+                            const resp = await fetch(url, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(t.image)
+                            });
+                            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                        } else if (typeof db !== 'undefined') {
+                            await db.ref(`products/${t.idx}/image`).set(t.image);
+                        } else {
+                            throw new Error('Firebase no disponible');
+                        }
+                        if (dynamicProducts[t.idx]) {
+                            dynamicProducts[t.idx].image = t.image;
+                        }
+                        updated++;
+                    } catch (err) {
+                        console.warn(`Error actualizando imagen producto #${t.idx}:`, err);
+                        failed++;
+                    }
+                    if (btn) {
+                        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Actualizando ${i + 1}/${tasks.length}...`;
+                    }
+                }
+
+                if (typeof renderAdminList === 'function') renderAdminList();
+                alert(
+                    `✅ ¡Actualización de imágenes (${monthLabel}) completada!\n\n` +
+                    `• Imágenes actualizadas en la página: ${updated}\n` +
+                    `• Errores: ${failed}`
+                );
+            } catch (err) {
+                alert('❌ Error leyendo o aplicando el archivo JSON: ' + err.message);
+            } finally {
+                if (fileInput) fileInput.value = '';
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = oldBtnHtml;
+                }
             }
         };
 
