@@ -8,6 +8,17 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 5 Dic",
+    "title": "El Don",
+    "desc": "Estreno exclusivo del 5 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/5/el don.mp4",
+    "day": 5,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 4 Dic",
     "title": "12 12 12",
     "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
