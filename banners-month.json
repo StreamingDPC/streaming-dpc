@@ -20,6 +20,28 @@
   },
   {
     "badge": "Estreno 4 Dic",
+    "title": "Amada Mia La Escencia Del Deseo",
+    "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/4/amada mia la escencia del deseo.mp4",
+    "day": 4,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 4 Dic",
+    "title": "Amarte",
+    "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/4/amarte.mp4",
+    "day": 4,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 4 Dic",
     "title": "El Amor Es Ciego Sudafrica",
     "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
     "img": "",
@@ -64,6 +86,17 @@
   },
   {
     "badge": "Estreno 4 Dic",
+    "title": "El Recodo Del Rio",
+    "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/4/el recodo del rio.mp4",
+    "day": 4,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 4 Dic",
     "title": "Enmienda 14",
     "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
     "img": "",
@@ -102,6 +135,17 @@
     "img": "",
     "btnText": "Ver Video",
     "btnLink": "videos/Diciembre/4/quien mato a la viuda del banquero.mp4",
+    "day": 4,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 4 Dic",
+    "title": "Selling Sunset",
+    "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/4/selling sunset.mp4",
     "day": 4,
     "month": "Diciembre",
     "monthAbbr": "Dic"
