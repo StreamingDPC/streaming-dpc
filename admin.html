@@ -557,6 +557,10 @@
                                     <i class="fa-solid fa-pen-to-square"></i> Concepto de la Promoción
                                 </label>
                                 <input type="text" id="new-promo-label" placeholder="Ej: Black Friday, Promo Navidad..." style="border: 1px solid rgba(255, 71, 87, 0.5); font-size: 0.85rem;">
+                                <button type="button" onclick="applyPromoLabelToAllPromos()" title="Reemplaza el Concepto de la Promoción en todos los productos que tienen descuento o etiqueta guardada (sin alterar porcentajes)"
+                                    style="margin-top: 6px; width: 100%; padding: 6px 10px; border-radius: 8px; background: rgba(255, 71, 87, 0.18); border: 1px solid rgba(255, 107, 129, 0.65); color: #ffb3be; font-size: 0.76rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Poner este texto en todas las promociones
+                                </button>
                             </div>
                             <div>
                                 <label style="font-size: 0.82rem; color: #00d2d3; margin-bottom: 4px; display: block; font-weight: 600;">
@@ -8502,6 +8506,44 @@
             } catch (err) {
                 alert('🔴 Error cambiando estado de descuentos: ' + (err?.message || err));
             }
+        };
+
+        window.applyPromoLabelToAllPromos = async function () {
+            const input = document.getElementById('new-promo-label');
+            const newLabel = input ? input.value.trim() : '';
+            if (!newLabel) {
+                alert('⚠️ Primero escribe el nuevo nombre en el campo "Concepto de la Promoción" (Ej: Promo Navidad, Promo Diciembre...).');
+                if (input) input.focus();
+                return;
+            }
+
+            const targets = (dynamicProducts || []).filter(p =>
+                p && (
+                    (parseFloat(p.clientDiscountPercent) || 0) > 0 ||
+                    (parseFloat(p.sellerDiscountPercent) || 0) > 0 ||
+                    (p.promoLabel && String(p.promoLabel).trim() !== '')
+                )
+            );
+
+            if (targets.length === 0) {
+                alert('ℹ️ No hay productos con promoción o descuento configurado para actualizar.');
+                return;
+            }
+
+            const ok = confirm(
+                `✨ Se encontraron ${targets.length} producto(s) con promoción/descuento configurado.\n\n` +
+                `¿Deseas poner el concepto:\n👉 "${newLabel}"\nen TODOS ellos?\n\n` +
+                `✅ Los porcentajes de Cliente y Vendedor NO se modificarán.`
+            );
+            if (!ok) return;
+
+            targets.forEach(p => {
+                p.promoLabel = newLabel;
+            });
+
+            await saveProductsToStorage();
+            if (typeof renderAdminList === 'function') renderAdminList();
+            alert(`✅ ¡Listo! Se actualizó el concepto a "${newLabel}" en ${targets.length} producto(s).`);
         };
 
         window.applyMassComboBlackFriday = async function () {
