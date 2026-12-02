@@ -8,6 +8,28 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 7 Dic",
+    "title": "Guia Para Ser Mama",
+    "desc": "Estreno exclusivo del 7 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/7/guia para ser mama.mp4",
+    "day": 7,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 7 Dic",
+    "title": "Los Elegidos T6",
+    "desc": "Estreno exclusivo del 7 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/7/los elegidos t6.mp4",
+    "day": 7,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 5 Dic",
     "title": "El Don",
     "desc": "Estreno exclusivo del 5 de Diciembre • Streaming DPC",
