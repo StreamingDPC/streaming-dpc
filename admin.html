@@ -21563,7 +21563,7 @@
             if (batchEl) batchEl.innerText = `Lote ${currentBatchNum} (${_mktState.currentBatchCount}/${batchSize})`;
         }
 
-        window.dispatchNextMarketingMessage = function () {
+        window.dispatchNextMarketingMessage = async function () {
             if (!_mktState.isRunning || _mktState.isPaused || _mktState.isBatchPaused) return;
 
             // Limpiar temporizadores previos
@@ -21655,8 +21655,45 @@
                     .map(p => p.trim().replace(/^["'`“”«»\s]+|["'`“”«»\s]+$/g, ''))
                     .filter(p => p && !p.startsWith('data:'));
 
-                const command = `CMD_MKT@@@TEL:${target.phone}@@@TX:${personalizedText}@@@MEDIA:${cleanMedia.join(',')}`;
-                window.openWhatsapp(cleanAdmin, command);
+                // 1º Intentar envío directo UTF-8 al Robot Local (puerto 3088) para preservar 100% los emojis sin pasar por wa.me
+                let sentDirectly = false;
+                for (const endpoint of ['http://localhost:3088/api/send-mkt', 'http://127.0.0.1:3088/api/send-mkt']) {
+                    try {
+                        const resp = await fetch(endpoint, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+                            body: JSON.stringify({
+                                phone: target.phone,
+                                text: personalizedText,
+                                mediaPaths: cleanMedia
+                            })
+                        });
+                        if (resp.ok) {
+                            const resData = await resp.json();
+                            if (resData && resData.success) {
+                                sentDirectly = true;
+                                if (resData.skipped) {
+                                    addMktLog(`⚠️ Omitido (Sin WhatsApp): ${target.name} (+${target.phone})`, false);
+                                } else {
+                                    addMktLog(`🤖 [Robot Directo UTF-8] Enviado a ${target.name} (+${target.phone}) · Adjuntos: ${resData.sentMediaCount || 0}/${cleanMedia.length}`, true);
+                                    if (Array.isArray(resData.missingMedia) && resData.missingMedia.length > 0) {
+                                        addMktLog(`⚠️ Archivo(s) no encontrado(s): ${resData.missingMedia.join(' | ')}`, false);
+                                    }
+                                }
+                                break;
+                            }
+                        }
+                    } catch (robotErr) {
+                        // Intentar siguiente endpoint o caer a wa.me
+                    }
+                }
+
+                // 2º Respaldo si el Robot Local no ha sido reiniciado aún
+                if (!sentDirectly) {
+                    const command = `CMD_MKT@@@TEL:${target.phone}@@@TX:${personalizedText}@@@MEDIA:${cleanMedia.join(',')}`;
+                    window.openWhatsapp(cleanAdmin, command);
+                    addMktLog(`ℹ️ Robot HTTP no respondió (usando wa.me). Reinicia Arrancar_Robot.bat para envío directo con emojis intactos.`, false);
+                }
             } else {
                 let waPhone = target.phone.replace(/\D/g, '');
                 if (waPhone.length === 10 && waPhone.startsWith('3')) waPhone = '57' + waPhone;
