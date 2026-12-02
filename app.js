@@ -1337,8 +1337,9 @@ function renderProductCards(productList, emptyMessage) {
         // Usar imagen por defecto si no tiene
         const imgUrl = product.image || 'https://img.icons8.com/color/96/movie.png';
         const rawBasePrice = getPrice(product);
-        const clientDiscountPct = parseFloat(product.clientDiscountPercent) || 0;
-        const sellerDiscountPct = parseFloat(product.sellerDiscountPercent) || 0;
+        const promosActive = storeConfig.promoDiscountsEnabled !== false;
+        const clientDiscountPct = promosActive ? (parseFloat(product.clientDiscountPercent) || 0) : 0;
+        const sellerDiscountPct = promosActive ? (parseFloat(product.sellerDiscountPercent) || 0) : 0;
         const activePromoPct = !isSellerMode ? clientDiscountPct : sellerDiscountPct;
         const hasPromo = activePromoPct > 0;
         const promoDiscountAmt = hasPromo ? Math.round(rawBasePrice * (activePromoPct / 100)) : 0;
@@ -1837,8 +1838,9 @@ function processCartDiscounts() {
         let isIndividual = item.category === 'individual';
 
         // 🏷️ Descuento Promocional por Pantalla / Producto (Black Friday / Campañas)
-        let clientDiscountPct = parseFloat(item.clientDiscountPercent) || 0;
-        let sellerDiscountPct = parseFloat(item.sellerDiscountPercent) || 0;
+        const promosActive = storeConfig.promoDiscountsEnabled !== false;
+        let clientDiscountPct = promosActive ? (parseFloat(item.clientDiscountPercent) || 0) : 0;
+        let sellerDiscountPct = promosActive ? (parseFloat(item.sellerDiscountPercent) || 0) : 0;
         let activeDiscountPct = !isSellerMode ? clientDiscountPct : sellerDiscountPct;
         let itemPromoDiscountAmount = 0;
         let promoConcept = (item.promoLabel && item.promoLabel.trim()) ? item.promoLabel.trim() : 'Black Friday';
@@ -6377,7 +6379,10 @@ window.sendTicketToAdminFromDash = function (cNameEnc, cPhone, itemsJsonEncoded)
             baseWholesale = pDb.price;
         }
 
-        let sellerPct = (pDb && pDb.sellerDiscountPercent) ? parseFloat(pDb.sellerDiscountPercent) : (item.promoPercent || 0);
+        const promosActive = storeConfig.promoDiscountsEnabled !== false;
+        let sellerPct = (item.promoPercent !== undefined && item.promoPercent !== null)
+            ? (parseFloat(item.promoPercent) || 0)
+            : (promosActive && pDb && pDb.sellerDiscountPercent ? parseFloat(pDb.sellerDiscountPercent) : 0);
         let promoConcept = (pDb && pDb.promoLabel && pDb.promoLabel.trim()) ? pDb.promoLabel.trim() : (item.promoConcept || 'Black Friday');
 
         let pDiscount = 0;

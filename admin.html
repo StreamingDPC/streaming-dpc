@@ -657,6 +657,10 @@
                             style="width: auto; padding: 0.45rem 0.9rem; border-radius: 10px; background: rgba(255, 71, 87, 0.15); border: 1px solid #ff4757; color: #ff4757; font-weight: bold; font-size: 0.82rem; cursor: pointer; display: flex; align-items: center; gap: 0.45rem;">
                             <i class="fa-solid fa-fire"></i> Black Friday Masivo (Combos)
                         </button>
+                        <button type="button" id="btn-toggle-promo-discounts" class="btn-icon" onclick="toggleGlobalPromoDiscounts()" title="Encender o apagar todos los descuentos promocionales (Black Friday / Campañas) SIN borrar ningún porcentaje guardado"
+                            style="width: auto; padding: 0.45rem 0.9rem; border-radius: 10px; background: rgba(46, 204, 113, 0.16); border: 1px solid #2ecc71; color: #2ecc71; font-weight: bold; font-size: 0.82rem; cursor: pointer; display: flex; align-items: center; gap: 0.45rem;">
+                            <i class="fa-solid fa-toggle-on"></i> Descuentos Black Friday: ACTIVOS
+                        </button>
                         <input type="file" id="batch-promo-imgs-input" accept=".json" style="display:none;" onchange="applyBatchPromoImagesJson(this)">
                         <button type="button" id="btn-batch-promo-imgs" onclick="document.getElementById('batch-promo-imgs-input').click()"
                             style="background: linear-gradient(135deg, #00d2d3, #0984e3); color: #fff; border: none; padding: 6px 14px; border-radius: 10px; font-size: 0.78rem; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,210,211,0.3);"
@@ -810,6 +814,13 @@
                         <select id="conf-floatingPromoEnabled">
                             <option value="false">🔴 Desactivada (Apagada)</option>
                             <option value="true">🟢 Activa / Encendida</option>
+                        </select>
+                    </div>
+                    <div class="form-col">
+                        <label>Descuentos en Productos (Black Friday / Campañas)</label>
+                        <select id="conf-promoDiscountsEnabled">
+                            <option value="true">🟢 Activos (Visibles en tienda y cotizaciones)</option>
+                            <option value="false">⏸️ Apagados / Pausados (Ocultos sin borrar porcentajes)</option>
                         </select>
                     </div>
                     <div class="form-col">
@@ -7417,6 +7428,7 @@
                     }
                 } else {
                     renderAdminList();
+                    if (typeof updatePromoDiscountsToggleUI === 'function') updatePromoDiscountsToggleUI();
                     renderEstrenosList();
                     renderBannersList();
                     renderSellersList();
@@ -7550,6 +7562,8 @@
                 if (document.getElementById('conf-mainBannerBtnLink')) document.getElementById('conf-mainBannerBtnLink').value = storeConfig.mainBannerBtnLink || '';
 
                 if (document.getElementById('conf-floatingPromoEnabled')) document.getElementById('conf-floatingPromoEnabled').value = storeConfig.floatingPromoEnabled === true ? 'true' : 'false';
+                if (document.getElementById('conf-promoDiscountsEnabled')) document.getElementById('conf-promoDiscountsEnabled').value = storeConfig.promoDiscountsEnabled === false ? 'false' : 'true';
+                if (typeof updatePromoDiscountsToggleUI === 'function') updatePromoDiscountsToggleUI();
                 if (document.getElementById('conf-floatingPromoSound')) document.getElementById('conf-floatingPromoSound').value = storeConfig.floatingPromoSound === false ? 'false' : 'true';
                 if (document.getElementById('conf-floatingPromoStart')) document.getElementById('conf-floatingPromoStart').value = storeConfig.floatingPromoStart || '';
                 if (document.getElementById('conf-floatingPromoEnd')) document.getElementById('conf-floatingPromoEnd').value = storeConfig.floatingPromoEnd || '';
@@ -7872,6 +7886,8 @@
                 if (document.getElementById('conf-mainBannerBadge')) storeConfig.mainBannerBadge = document.getElementById('conf-mainBannerBadge').value;
 
                 if (document.getElementById('conf-floatingPromoEnabled')) storeConfig.floatingPromoEnabled = document.getElementById('conf-floatingPromoEnabled').value === "true";
+                if (document.getElementById('conf-promoDiscountsEnabled')) storeConfig.promoDiscountsEnabled = document.getElementById('conf-promoDiscountsEnabled').value !== "false";
+                if (typeof updatePromoDiscountsToggleUI === 'function') updatePromoDiscountsToggleUI();
                 if (document.getElementById('conf-floatingPromoSound')) storeConfig.floatingPromoSound = document.getElementById('conf-floatingPromoSound').value === "true";
                 if (document.getElementById('conf-floatingPromoStart')) storeConfig.floatingPromoStart = document.getElementById('conf-floatingPromoStart').value;
                 if (document.getElementById('conf-floatingPromoEnd')) storeConfig.floatingPromoEnd = document.getElementById('conf-floatingPromoEnd').value;
@@ -8416,6 +8432,78 @@
             return updatedCount;
         };
 
+        window.updatePromoDiscountsToggleUI = function () {
+            const isActive = storeConfig.promoDiscountsEnabled !== false;
+            const btn = document.getElementById('btn-toggle-promo-discounts');
+            if (btn) {
+                if (isActive) {
+                    btn.style.background = 'rgba(46, 204, 113, 0.16)';
+                    btn.style.borderColor = '#2ecc71';
+                    btn.style.color = '#2ecc71';
+                    btn.innerHTML = '<i class="fa-solid fa-toggle-on"></i> Descuentos Black Friday: ACTIVOS';
+                } else {
+                    btn.style.background = 'rgba(148, 163, 184, 0.18)';
+                    btn.style.borderColor = '#94a3b8';
+                    btn.style.color = '#cbd5e1';
+                    btn.innerHTML = '<i class="fa-solid fa-toggle-off"></i> Descuentos Black Friday: APAGADOS (Guardados)';
+                }
+            }
+            const sel = document.getElementById('conf-promoDiscountsEnabled');
+            if (sel) sel.value = isActive ? 'true' : 'false';
+        };
+
+        window.toggleGlobalPromoDiscounts = async function () {
+            const currentlyActive = storeConfig.promoDiscountsEnabled !== false;
+            const nextState = !currentlyActive;
+
+            if (!nextState) {
+                const ok = confirm(
+                    '⏸️ ¿Deseas APAGAR los descuentos promocionales (Black Friday / Campañas) en toda la tienda?\n\n' +
+                    '✅ NO se borrará ningún porcentaje ni etiqueta de tus productos.\n' +
+                    '✅ Los clientes y vendedores verán los precios normales.\n' +
+                    '✅ Cuando quieras volver a activarlos, solo presiona este mismo botón.'
+                );
+                if (!ok) return;
+            } else {
+                const ok = confirm(
+                    '🟢 ¿Deseas ENCENDER nuevamente los descuentos promocionales (Black Friday / Campañas) guardados en tus productos?'
+                );
+                if (!ok) return;
+            }
+
+            try {
+                storeConfig.promoDiscountsEnabled = nextState;
+                const updates = { 'storeConfig/promoDiscountsEnabled': nextState };
+
+                if (!nextState && storeConfig.floatingPromoEnabled === true) {
+                    const alsoOffPopup = confirm('📢 La Publicidad Flotante (Black Friday) también está ENCENDIDA.\n\n¿Deseas apagarla al mismo tiempo (sin borrar sus textos ni imagen)?');
+                    if (alsoOffPopup) {
+                        storeConfig.floatingPromoEnabled = false;
+                        updates['storeConfig/floatingPromoEnabled'] = false;
+                        const fpSel = document.getElementById('conf-floatingPromoEnabled');
+                        if (fpSel) fpSel.value = 'false';
+                    }
+                } else if (nextState && storeConfig.floatingPromoEnabled === false) {
+                    const alsoOnPopup = confirm('📢 La Publicidad Flotante (Black Friday) está apagada.\n\n¿Deseas encenderla también?');
+                    if (alsoOnPopup) {
+                        storeConfig.floatingPromoEnabled = true;
+                        updates['storeConfig/floatingPromoEnabled'] = true;
+                        const fpSel = document.getElementById('conf-floatingPromoEnabled');
+                        if (fpSel) fpSel.value = 'true';
+                    }
+                }
+
+                await db.ref().update(updates);
+                updatePromoDiscountsToggleUI();
+                renderAdminList();
+                alert(nextState
+                    ? '🟢 Descuentos de campaña ACTIVADOS nuevamente.'
+                    : '⏸️ Descuentos de campaña APAGADOS.\nTus porcentajes y etiquetas siguen guardados de forma segura para cuando los vuelvas a activar.');
+            } catch (err) {
+                alert('🔴 Error cambiando estado de descuentos: ' + (err?.message || err));
+            }
+        };
+
         window.applyMassComboBlackFriday = async function () {
             const list = dynamicProducts || [];
             const comboCats = ['combos2', 'combos3', 'combos4', 'combos5', 'promociones'];
@@ -8876,8 +8964,8 @@
                         <span style="font-size: 0.8rem; color: var(--text-primary)">$${p.price.toLocaleString()}</span> - 
                         <span style="font-size: 0.8rem; color: #ccc;">${p.category} | ${p.brand}</span>${p.purchasePrice ? `<br><span style="color:#f39c12; font-size: 0.75rem; font-weight: 600;"><i class="fa-solid fa-tag"></i> Costo: ${p.purchasePrice.toLocaleString()}</span>` : ''}
                         ${(p.clientDiscountPercent > 0 || p.sellerDiscountPercent > 0 || p.promoLabel) ? `
-                            <br><span style="background: linear-gradient(135deg, #ff4757, #ff6b81); color: white; border-radius: 8px; padding: 2px 7px; font-size: 0.72rem; font-weight: bold; display: inline-block; margin-top: 3px;">
-                                <i class="fa-solid fa-fire"></i> ${p.promoLabel || 'Promoción'}: Cli -${p.clientDiscountPercent || 0}% | Vend -${p.sellerDiscountPercent || 0}%
+                            <br><span style="background: ${storeConfig.promoDiscountsEnabled === false ? 'rgba(148, 163, 184, 0.25); border: 1px dashed #94a3b8; color: #cbd5e1' : 'linear-gradient(135deg, #ff4757, #ff6b81); color: white'}; border-radius: 8px; padding: 2px 7px; font-size: 0.72rem; font-weight: bold; display: inline-block; margin-top: 3px;">
+                                <i class="fa-solid ${storeConfig.promoDiscountsEnabled === false ? 'fa-pause' : 'fa-fire'}"></i> ${p.promoLabel || 'Promoción'}: Cli -${p.clientDiscountPercent || 0}% | Vend -${p.sellerDiscountPercent || 0}%${storeConfig.promoDiscountsEnabled === false ? ' (APAGADO - Guardado)' : ''}
                             </span>` : ''}
                         ${p.stock > 0 ? `<br><span style="color:#f39c12; font-size: 0.75rem; font-weight: bold;">[Stock: ${p.stock}]</span>` : ''}
                         ${!inStock ? '<br><span style="color:#ff4d4d; font-size: 0.75rem; font-weight: bold;">[AGOTADO]</span>' : ''}
@@ -16223,8 +16311,9 @@
             }
 
             if (price2 && price3) {
-                const discPct2 = p2 ? (isSeller ? (parseFloat(p2.sellerDiscountPercent) || 0) : (parseFloat(p2.clientDiscountPercent) || 0)) : 0;
-                const discPct3 = p3 ? (isSeller ? (parseFloat(p3.sellerDiscountPercent) || 0) : (parseFloat(p3.clientDiscountPercent) || 0)) : 0;
+                const promosActive = storeConfig.promoDiscountsEnabled !== false;
+                const discPct2 = (promosActive && p2) ? (isSeller ? (parseFloat(p2.sellerDiscountPercent) || 0) : (parseFloat(p2.clientDiscountPercent) || 0)) : 0;
+                const discPct3 = (promosActive && p3) ? (isSeller ? (parseFloat(p3.sellerDiscountPercent) || 0) : (parseFloat(p3.clientDiscountPercent) || 0)) : 0;
                 const label2 = (p2 && p2.promoLabel) ? p2.promoLabel.trim() : 'Promoción';
                 const label3 = (p3 && p3.promoLabel) ? p3.promoLabel.trim() : 'Promoción';
 
@@ -16276,7 +16365,8 @@
             });
 
             if (matched) {
-                const discPct = isSeller ? (parseFloat(matched.sellerDiscountPercent) || 0) : (parseFloat(matched.clientDiscountPercent) || 0);
+                const promosActive = storeConfig.promoDiscountsEnabled !== false;
+                const discPct = promosActive ? (isSeller ? (parseFloat(matched.sellerDiscountPercent) || 0) : (parseFloat(matched.clientDiscountPercent) || 0)) : 0;
                 if (discPct > 0) {
                     const discAmt = Math.round(totalNum * (discPct / 100));
                     const finalTotal = Math.max(0, totalNum - discAmt);
@@ -18065,10 +18155,11 @@
                         if (/2\s*mes/i.test(p.name)) m = 2;
                         else if (/3\s*mes/i.test(p.name)) m = 3;
                     }
+                    const promosActive = storeConfig.promoDiscountsEnabled !== false;
                     return { 
                         months: parseInt(m, 10), 
                         price: p.price || 0,
-                        clientDiscountPercent: parseFloat(p.clientDiscountPercent) || 0,
+                        clientDiscountPercent: promosActive ? (parseFloat(p.clientDiscountPercent) || 0) : 0,
                         promoLabel: p.promoLabel || ''
                     };
                 });
