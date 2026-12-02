@@ -30,6 +30,9 @@
     let audioUnlocked = false;
     let firstFlightDone = false;
     let pendingSoundOnUnlock = false;
+    let activeSoundGain = null;
+    let soundLoopTimer = null;
+    let activeOscillators = [];
 
     const GIFT_EMOJIS = ['🎁', '🎀', '⭐', '🎄', '🎁', '❄️'];
 
@@ -66,7 +69,7 @@
             audioUnlocked = true;
             if (pendingSoundOnUnlock && isFlying && config.soundEnabled && !isUserMuted()) {
                 pendingSoundOnUnlock = false;
-                playChristmasChimes();
+                startChristmasSoundLoop(false);
             }
         } catch (e) { }
     }
@@ -75,8 +78,36 @@
         window.addEventListener(evt, unlockAudio, { once: true, passive: true });
     });
 
-    // Sonido navideño ligero (cascabeles suaves + melodía corta de Jingle Bells)
-    function playChristmasChimes(forcePreview) {
+    function stopChristmasSoundLoop() {
+        if (soundLoopTimer) {
+            clearTimeout(soundLoopTimer);
+            soundLoopTimer = null;
+        }
+        pendingSoundOnUnlock = false;
+        const oscList = activeOscillators;
+        activeOscillators = [];
+        const gNode = activeSoundGain;
+        activeSoundGain = null;
+
+        try {
+            if (gNode && audioCtx) {
+                const now = audioCtx.currentTime;
+                gNode.gain.cancelScheduledValues(now);
+                gNode.gain.setValueAtTime(Math.max(0.0001, gNode.gain.value || 0.085), now);
+                gNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+                setTimeout(() => {
+                    oscList.forEach(o => { try { o.stop(); } catch (e) { } });
+                    try { gNode.disconnect(); } catch (e) { }
+                }, 260);
+            } else {
+                oscList.forEach(o => { try { o.stop(); } catch (e) { } });
+            }
+        } catch (e) { }
+    }
+
+    // Sonido navideño continuo mientras el trineo está en pantalla (se apaga al salir)
+    function startChristmasSoundLoop(forcePreview) {
+        stopChristmasSoundLoop();
         if (!forcePreview && (!config.soundEnabled || isUserMuted())) return;
         try {
             const AC = window.AudioContext || window.webkitAudioContext;
@@ -84,25 +115,30 @@
             if (!audioCtx) audioCtx = new AC();
             if (audioCtx.state === 'suspended') {
                 audioCtx.resume().then(() => {
-                    if (audioCtx.state === 'running') renderJingleNotes();
+                    if (audioCtx.state === 'running' && isFlying) scheduleJinglePhrase(forcePreview);
                 }).catch(() => {
                     pendingSoundOnUnlock = true;
                 });
                 return;
             }
-            renderJingleNotes();
+            scheduleJinglePhrase(forcePreview);
         } catch (e) { }
     }
 
-    function renderJingleNotes() {
-        if (!audioCtx || audioCtx.state !== 'running') return;
-        const now = audioCtx.currentTime + 0.04;
+    function scheduleJinglePhrase(forcePreview) {
+        if (!isFlying || !audioCtx || audioCtx.state !== 'running') return;
+        if (!forcePreview && (!config.soundEnabled || isUserMuted())) return;
 
-        const master = audioCtx.createGain();
-        master.gain.setValueAtTime(0.085, now);
-        master.connect(audioCtx.destination);
+        const now = audioCtx.currentTime + 0.03;
+        if (!activeSoundGain) {
+            activeSoundGain = audioCtx.createGain();
+            activeSoundGain.gain.setValueAtTime(0.0001, now);
+            activeSoundGain.gain.exponentialRampToValueAtTime(0.085, now + 0.14);
+            activeSoundGain.connect(audioCtx.destination);
+        }
+        const master = activeSoundGain;
 
-        // Melodía corta de Jingle Bells (celesta / campanita navideña)
+        // Melodía completa de Jingle Bells (frase de ~5.2s que se repite mientras el trineo vuela)
         const notes = [
             { f: 659.25, t: 0.00, d: 0.16 }, // E5
             { f: 659.25, t: 0.19, d: 0.16 }, // E5
@@ -114,7 +150,20 @@
             { f: 783.99, t: 1.71, d: 0.16 }, // G5
             { f: 523.25, t: 1.90, d: 0.22 }, // C5
             { f: 587.33, t: 2.15, d: 0.14 }, // D5
-            { f: 659.25, t: 2.32, d: 0.55 }  // E5
+            { f: 659.25, t: 2.32, d: 0.45 }, // E5
+            { f: 698.46, t: 2.86, d: 0.16 }, // F5
+            { f: 698.46, t: 3.05, d: 0.16 }, // F5
+            { f: 698.46, t: 3.24, d: 0.20 }, // F5
+            { f: 698.46, t: 3.46, d: 0.14 }, // F5
+            { f: 698.46, t: 3.63, d: 0.16 }, // F5
+            { f: 659.25, t: 3.82, d: 0.16 }, // E5
+            { f: 659.25, t: 4.01, d: 0.16 }, // E5
+            { f: 659.25, t: 4.20, d: 0.14 }, // E5
+            { f: 783.99, t: 4.37, d: 0.16 }, // G5
+            { f: 783.99, t: 4.56, d: 0.16 }, // G5
+            { f: 698.46, t: 4.75, d: 0.16 }, // F5
+            { f: 587.33, t: 4.94, d: 0.16 }, // D5
+            { f: 523.25, t: 5.13, d: 0.42 }  // C5
         ];
 
         notes.forEach(n => {
@@ -129,7 +178,7 @@
 
             gain.gain.setValueAtTime(0.0001, now + n.t);
             gain.gain.exponentialRampToValueAtTime(0.85, now + n.t + 0.015);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d + 0.28);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d + 0.24);
 
             const overGain = audioCtx.createGain();
             overGain.gain.setValueAtTime(0.22, now + n.t);
@@ -141,27 +190,34 @@
 
             osc.start(now + n.t);
             overtone.start(now + n.t);
-            osc.stop(now + n.t + n.d + 0.32);
-            overtone.stop(now + n.t + n.d + 0.32);
+            osc.stop(now + n.t + n.d + 0.28);
+            overtone.stop(now + n.t + n.d + 0.28);
+            activeOscillators.push(osc, overtone);
         });
 
-        // Cascabeles suaves (sleigh bells rítmicos)
-        const bellTimes = [0.0, 0.38, 0.76, 1.14, 1.52, 1.90, 2.32];
-        bellTimes.forEach(bt => {
+        // Cascabeles suaves rítmicos durante toda la frase
+        for (let bt = 0; bt <= 5.3; bt += 0.38) {
             [3135.96, 4186.01, 5274.04].forEach((bf, idx) => {
                 const osc = audioCtx.createOscillator();
                 const g = audioCtx.createGain();
                 osc.type = 'sine';
                 osc.frequency.setValueAtTime(bf + idx * 140, now + bt);
                 g.gain.setValueAtTime(0.0001, now + bt);
-                g.gain.exponentialRampToValueAtTime(0.14 / (idx + 1), now + bt + 0.01);
-                g.gain.exponentialRampToValueAtTime(0.0001, now + bt + 0.16);
+                g.gain.exponentialRampToValueAtTime(0.13 / (idx + 1), now + bt + 0.01);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + bt + 0.15);
                 osc.connect(g);
                 g.connect(master);
                 osc.start(now + bt);
-                osc.stop(now + bt + 0.18);
+                osc.stop(now + bt + 0.17);
+                activeOscillators.push(osc);
             });
-        });
+        }
+
+        // Repetir automáticamente mientras Santa siga volando
+        soundLoopTimer = setTimeout(() => {
+            activeOscillators = [];
+            if (isFlying) scheduleJinglePhrase(forcePreview);
+        }, 5650);
     }
 
     // Detectar si hay un modal importante abierto para NO molestar en el pago o ruleta
@@ -208,6 +264,11 @@
             ctrlEl.querySelector('#santa-btn-sound').addEventListener('click', () => {
                 const nextMuted = !isUserMuted();
                 setUserMuted(nextMuted);
+                if (nextMuted) {
+                    stopChristmasSoundLoop();
+                } else if (isFlying && config.soundEnabled) {
+                    startChristmasSoundLoop(false);
+                }
                 updateCtrlUI();
             });
 
@@ -308,6 +369,7 @@
 
     function stopCurrentFlight() {
         isFlying = false;
+        stopChristmasSoundLoop();
         if (giftInterval) { clearInterval(giftInterval); giftInterval = null; }
         if (sparkleInterval) { clearInterval(sparkleInterval); sparkleInterval = null; }
         if (activeFlightAnim) {
@@ -353,7 +415,7 @@
         const endX = -(runnerEl.offsetWidth || 260) - 80;
         const arcPeak = -16;
 
-        playChristmasChimes(isPreview);
+        startChristmasSoundLoop(isPreview);
 
         // Soltar regalitos y estela dorada durante el vuelo
         giftInterval = setInterval(spawnGiftFromSleigh, 1050);
