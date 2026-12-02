@@ -7159,6 +7159,7 @@ const readCatalogCache = () => openCatalogIDB().then(dbInst => new Promise((reso
 const applyInitialCatalogData = (cfgData, prodsData) => {
     storeConfig = cfgData || {};
     if (typeof window.syncFloatingPromoConfig === 'function') window.syncFloatingPromoConfig(storeConfig);
+    if (typeof window.syncSantaFlyConfig === 'function') window.syncSantaFlyConfig(storeConfig);
     const pObj = prodsData || [];
     products = Array.isArray(pObj) ? pObj : Object.values(pObj);
 
@@ -7220,6 +7221,7 @@ db.ref('storeConfig').on('value', (snap) => {
     storeConfig = snap.val() || {};
     saveCatalogCache(storeConfig, null);
     if (typeof window.syncFloatingPromoConfig === 'function') window.syncFloatingPromoConfig(storeConfig);
+    if (typeof window.syncSantaFlyConfig === 'function') window.syncSantaFlyConfig(storeConfig);
     applyTabsVisibility();
     if (!window.appInitialized) return;
     setupConfigUI();

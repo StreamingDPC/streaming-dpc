@@ -11,6 +11,8 @@
     <link rel="stylesheet" href="style.css?v=3.9.93">
     <link rel="stylesheet" href="promo-floating.css?v=1.0.1">
     <script src="promo-floating.js?v=1.0.0" defer></script>
+    <link rel="stylesheet" href="santa-fly.css?v=1.0.0">
+    <script src="santa-fly.js?v=1.0.0" defer></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -890,6 +892,48 @@
 
                 <button type="button" class="save-btn" onclick="saveConfig()" style="margin-top: 1rem; background: linear-gradient(135deg, #ff2e63, #dc2626); color:#fff; font-weight:800;">
                     <i class="fa-solid fa-floppy-disk"></i> Guardar Publicidad Flotante
+                </button>
+            </div>
+
+            <!-- CONTROL DE ANIMACIÓN NAVIDEÑA: SANTA VOLANDO CON REGALOS -->
+            <div class="admin-form" style="background: linear-gradient(145deg, rgba(220, 38, 38, 0.12), rgba(251, 191, 36, 0.08)); border: 1px solid rgba(251, 191, 36, 0.45); border-radius: 16px; margin-bottom: 1.5rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom: 1rem;">
+                    <div>
+                        <h3 style="color: #fde68a; margin: 0 0 4px 0;"><i class="fa-solid fa-sleigh" style="color:#ef4444;"></i> 🎅 Animación Navideña: Santa Volando con Regalos</h3>
+                        <p style="font-size:0.84rem; color:#cbd5e1; margin:0;">Santa cruza suavemente por la parte superior soltando regalitos y con sonido navideño suave. Es 100% transparente a los clics (nunca tapa ni bloquea compras) y se pausa sola cuando se abre el carrito o la ruleta.</p>
+                    </div>
+                    <button type="button" onclick="previewAdminSantaFly()" style="background: linear-gradient(135deg, #ef4444, #f59e0b); color:#fff; border:none; padding: 0.6rem 1.1rem; border-radius: 10px; font-weight: 800; cursor: pointer; display:inline-flex; align-items:center; gap:6px; box-shadow: 0 4px 14px rgba(239,68,68,0.35);">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Probar Vuelo Ahora
+                    </button>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-col">
+                        <label>Estado de la Animación de Santa</label>
+                        <select id="conf-santaFlyEnabled">
+                            <option value="true">🟢 Activa / Encendida</option>
+                            <option value="false">🔴 Apagada (Desactivada)</option>
+                        </select>
+                    </div>
+                    <div class="form-col">
+                        <label>Sonido Navideño (Cascabeles + Jingle Bells)</label>
+                        <select id="conf-santaFlySound">
+                            <option value="true">🔔 Con Sonido Navideño</option>
+                            <option value="false">🔇 Silenciado</option>
+                        </select>
+                    </div>
+                    <div class="form-col">
+                        <label>Reaparecer cada (Segundos)</label>
+                        <input type="number" id="conf-santaFlyIntervalSec" min="20" max="600" value="75">
+                    </div>
+                    <div class="form-col">
+                        <label>Duración cruzando pantalla (Segundos)</label>
+                        <input type="number" id="conf-santaFlyDurationSec" min="6" max="22" value="11">
+                    </div>
+                </div>
+
+                <button type="button" class="save-btn" onclick="saveConfig()" style="margin-top: 1rem; background: linear-gradient(135deg, #b91c1c, #f59e0b); color:#fff; font-weight:800;">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Animación de Santa
                 </button>
             </div>
 
@@ -7581,6 +7625,11 @@
                 if (document.getElementById('conf-floatingPromoImage')) document.getElementById('conf-floatingPromoImage').value = storeConfig.floatingPromoImage || '';
                 if (typeof updateFloatingPromoAdminPreview === 'function') updateFloatingPromoAdminPreview();
 
+                if (document.getElementById('conf-santaFlyEnabled')) document.getElementById('conf-santaFlyEnabled').value = storeConfig.santaFlyEnabled === false ? 'false' : 'true';
+                if (document.getElementById('conf-santaFlySound')) document.getElementById('conf-santaFlySound').value = storeConfig.santaFlySound === false ? 'false' : 'true';
+                if (document.getElementById('conf-santaFlyIntervalSec')) document.getElementById('conf-santaFlyIntervalSec').value = storeConfig.santaFlyIntervalSec || 75;
+                if (document.getElementById('conf-santaFlyDurationSec')) document.getElementById('conf-santaFlyDurationSec').value = storeConfig.santaFlyDurationSec || 11;
+
                 if (document.getElementById('conf-clientPromoDiscount')) document.getElementById('conf-clientPromoDiscount').value = storeConfig.clientPromoDiscount || 0;
                 if (document.getElementById('conf-clientPromoLimit')) document.getElementById('conf-clientPromoLimit').value = storeConfig.clientPromoLimit || 0;
                 if (document.getElementById('conf-sellerPromoDiscount')) document.getElementById('conf-sellerPromoDiscount').value = storeConfig.sellerPromoDiscount || 0;
@@ -7903,6 +7952,11 @@
                 if (document.getElementById('conf-floatingPromoIntervalMin')) storeConfig.floatingPromoIntervalMin = parseInt(document.getElementById('conf-floatingPromoIntervalMin').value, 10) || 15;
                 if (document.getElementById('conf-floatingPromoAutoCloseSec')) storeConfig.floatingPromoAutoCloseSec = parseInt(document.getElementById('conf-floatingPromoAutoCloseSec').value, 10) || 60;
                 if (document.getElementById('conf-floatingPromoImage')) storeConfig.floatingPromoImage = document.getElementById('conf-floatingPromoImage').value.trim();
+
+                if (document.getElementById('conf-santaFlyEnabled')) storeConfig.santaFlyEnabled = document.getElementById('conf-santaFlyEnabled').value !== "false";
+                if (document.getElementById('conf-santaFlySound')) storeConfig.santaFlySound = document.getElementById('conf-santaFlySound').value !== "false";
+                if (document.getElementById('conf-santaFlyIntervalSec')) storeConfig.santaFlyIntervalSec = Math.max(20, Math.min(600, parseInt(document.getElementById('conf-santaFlyIntervalSec').value, 10) || 75));
+                if (document.getElementById('conf-santaFlyDurationSec')) storeConfig.santaFlyDurationSec = Math.max(6, Math.min(22, parseInt(document.getElementById('conf-santaFlyDurationSec').value, 10) || 11));
                 if (document.getElementById('conf-mainBannerTitle')) storeConfig.mainBannerTitle = document.getElementById('conf-mainBannerTitle').value;
                 if (document.getElementById('conf-mainBannerDesc')) storeConfig.mainBannerDesc = document.getElementById('conf-mainBannerDesc').value;
                 if (document.getElementById('conf-mainBannerImage')) storeConfig.mainBannerImage = document.getElementById('conf-mainBannerImage').value;
@@ -8434,6 +8488,19 @@
                 if (!isSilent) alert('Todos los combos ya tienen sus costos al día.');
             }
             return updatedCount;
+        };
+
+        window.previewAdminSantaFly = function () {
+            if (typeof window.previewSantaFly !== 'function') {
+                alert('⚠️ Recarga la página con Ctrl + F5 para cargar el módulo de Santa.');
+                return;
+            }
+            const soundEl = document.getElementById('conf-santaFlySound');
+            const durEl = document.getElementById('conf-santaFlyDurationSec');
+            window.previewSantaFly({
+                soundEnabled: soundEl ? soundEl.value !== 'false' : true,
+                durationSec: durEl ? (parseInt(durEl.value, 10) || 11) : 11
+            });
         };
 
         window.updatePromoDiscountsToggleUI = function () {

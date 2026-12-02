@@ -1,0 +1,164 @@
+/* =====================================================
+   ANIMACIÓN NAVIDEÑA: SANTA VOLANDO CON REGALOS
+   Streaming DPC - No intrusivo (pointer-events: none)
+   ===================================================== */
+
+#santa-fly-stage {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1200;
+    overflow: hidden;
+    contain: layout style;
+}
+
+#santa-fly-runner {
+    position: fixed;
+    top: 52px;
+    left: 0;
+    width: clamp(165px, 21vw, 275px);
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform, opacity;
+    transform: translate3d(110vw, 0, 0);
+}
+
+#santa-fly-runner.santa-flying {
+    opacity: 1;
+}
+
+.santa-sleigh-bob {
+    position: relative;
+    width: 100%;
+    display: block;
+    filter: drop-shadow(0 6px 14px rgba(255, 215, 100, 0.42))
+            drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+    will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #santa-fly-runner.santa-flying .santa-sleigh-bob {
+        animation: santaBob 1.75s ease-in-out infinite;
+    }
+}
+
+@keyframes santaBob {
+    0%, 100% {
+        transform: translate3d(0, -5px, 0) rotate(-1.8deg);
+    }
+    50% {
+        transform: translate3d(0, 6px, 0) rotate(1.6deg);
+    }
+}
+
+.santa-sleigh-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+/* Halo cálido sutil detrás del trineo */
+.santa-sleigh-glow {
+    position: absolute;
+    inset: 14% 6% 18% 6%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 223, 128, 0.34) 0%, rgba(255, 160, 60, 0.12) 50%, transparent 75%);
+    pointer-events: none;
+    z-index: -1;
+}
+
+/* Regalitos cayendo desde el trineo */
+.santa-gift-drop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    font-size: clamp(15px, 1.8vw, 22px);
+    line-height: 1;
+    will-change: transform, opacity;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.4));
+    opacity: 0;
+}
+
+/* Estela de polvo estelar navideño */
+.santa-sparkle {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    pointer-events: none;
+    will-change: transform, opacity;
+    background: radial-gradient(circle, #fff8d6 0%, #fbbf24 55%, transparent 100%);
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
+    opacity: 0;
+}
+
+/* Control discreto de pausa / silencio (Accesibilidad WCAG 2.2.2) */
+#santa-mini-ctrl {
+    position: fixed;
+    left: 12px;
+    bottom: 14px;
+    z-index: 1205;
+    display: none;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 7px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+    opacity: 0.72;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: auto;
+}
+
+#santa-mini-ctrl:hover,
+#santa-mini-ctrl:focus-within {
+    opacity: 1;
+}
+
+#santa-mini-ctrl.santa-ctrl-visible {
+    display: inline-flex;
+}
+
+#santa-mini-ctrl button {
+    background: transparent;
+    border: none;
+    color: #fef3c7;
+    cursor: pointer;
+    font-size: 0.78rem;
+    padding: 3px 6px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    line-height: 1;
+    transition: background-color 0.15s ease;
+}
+
+#santa-mini-ctrl button:hover {
+    background: rgba(251, 191, 36, 0.2);
+}
+
+#santa-mini-ctrl button:focus-visible {
+    outline: 2px solid #fbbf24;
+    outline-offset: 1px;
+}
+
+@media (max-width: 640px) {
+    #santa-fly-runner {
+        top: 44px;
+        width: clamp(140px, 42vw, 195px);
+    }
+
+    #santa-mini-ctrl {
+        left: 8px;
+        bottom: 10px;
+        padding: 3px 6px;
+    }
+}
