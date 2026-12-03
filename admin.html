@@ -667,6 +667,10 @@
                             style="width: auto; padding: 0.45rem 0.9rem; border-radius: 10px; background: rgba(46, 204, 113, 0.16); border: 1px solid #2ecc71; color: #2ecc71; font-weight: bold; font-size: 0.82rem; cursor: pointer; display: flex; align-items: center; gap: 0.45rem;">
                             <i class="fa-solid fa-toggle-on"></i> Descuentos Black Friday: ACTIVOS
                         </button>
+                        <button type="button" id="btn-create-combo6p-navidad" class="btn-icon" onclick="createCombo6PNavidad()" title="Crear automáticamente el combo de 6 pantallas (Netflix + Netflix Privada + Disney + HBO Max + Prime Video + Paramount) en 1, 2 y 3 Meses con PROMO NAVIDEÑA -12%"
+                            style="width: auto; padding: 0.45rem 0.9rem; border-radius: 10px; background: rgba(168, 85, 247, 0.18); border: 1px solid #a855f7; color: #d8b4fe; font-weight: bold; font-size: 0.82rem; cursor: pointer; display: flex; align-items: center; gap: 0.45rem;">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Crear Combo 6P Navidad (1-2-3M)
+                        </button>
                         <input type="file" id="batch-promo-imgs-input" accept=".json" style="display:none;" onchange="applyBatchPromoImagesJson(this)">
                         <button type="button" id="btn-batch-promo-imgs" onclick="document.getElementById('batch-promo-imgs-input').click()"
                             style="background: linear-gradient(135deg, #00d2d3, #0984e3); color: #fff; border: none; padding: 6px 14px; border-radius: 10px; font-size: 0.78rem; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,210,211,0.3);"
@@ -8573,6 +8577,62 @@
             } catch (err) {
                 alert('🔴 Error cambiando estado de descuentos: ' + (err?.message || err));
             }
+        };
+
+        window.createCombo6PNavidad = async function () {
+            const list = dynamicProducts || [];
+            const baseName = 'Netflix + Netflix Privada + Disney + Hbo Max + Prime Video + Paramount';
+            const refProd = list.find(p => p && String(p.name || '').trim().toLowerCase() === 'netflix privada + disney + hbo max + prime video + paramount' && p.image);
+            const fallbackImg = refProd ? refProd.image : '';
+
+            const specs = [
+                { name: baseName, months: 1, price: 79000, sellerPrice: 67000, purchasePrice: 49848 },
+                { name: `${baseName} (2 Meses)`, months: 2, price: 156000, sellerPrice: 134000, purchasePrice: 99696 },
+                { name: `${baseName} (3 Meses)`, months: 3, price: 234000, sellerPrice: 201000, purchasePrice: 149544 }
+            ];
+
+            const toCreate = specs.filter(s => !list.some(p => p && String(p.name || '').trim().toLowerCase() === s.name.toLowerCase()));
+            if (toCreate.length === 0) {
+                alert('✅ Los 3 combos (1, 2 y 3 Meses) de "Netflix + Netflix Privada + Disney + Hbo Max + Prime Video + Paramount" ya existen en tu catálogo.');
+                return;
+            }
+
+            const ok = confirm(
+                `🎄 Se crearán ${toCreate.length} combo(s) en "Combo 5" con PROMO NAVIDEÑA (-12% Cliente y Vendedor):\n\n` +
+                `• 1 Mes: $79.000 (-12% → $69.520) | Vend: $67.000 | Costo: $49.848\n` +
+                `• 2 Meses: $156.000 (-12% → $137.280) | Vend: $134.000 | Costo: $99.696\n` +
+                `• 3 Meses: $234.000 (-12% → $205.920) | Vend: $201.000 | Costo: $149.544\n\n` +
+                `✅ Con esto, al tocar "Recordar" en clientes con estas 6 pantallas (como Johana 2), aparecerá automáticamente PROMO NAVIDEÑA (-12%) en 1, 2 y 3 meses.\n\n` +
+                `¿Deseas crearlos ahora?`
+            );
+            if (!ok) return;
+
+            const baseId = Date.now();
+            toCreate.forEach((s, i) => {
+                dynamicProducts.push({
+                    id: baseId + i,
+                    name: s.name,
+                    price: s.price,
+                    sellerPrice: s.sellerPrice,
+                    purchasePrice: s.purchasePrice,
+                    category: 'combos5',
+                    months: s.months,
+                    owner: null,
+                    brand: '( 6 Pantallas ) Original Premium',
+                    desc: 'Pantalla original premium con garantía.',
+                    stock: 0,
+                    inStock: true,
+                    active: true,
+                    image: fallbackImg,
+                    promoLabel: 'PROMO NAVIDEÑA',
+                    clientDiscountPercent: 12,
+                    sellerDiscountPercent: 12
+                });
+            });
+
+            await saveProductsToStorage();
+            if (typeof renderAdminList === 'function') renderAdminList();
+            alert(`✅ ¡Listo! Se crearon ${toCreate.length} combos de 6 pantallas con PROMO NAVIDEÑA (-12%).\n\nYa puedes tocar "Recordar" en Johana 2 y verás los descuentos navideños aplicados en 1, 2 y 3 meses.`);
         };
 
         window.applyPromoLabelToAllPromos = async function () {

@@ -47,6 +47,217 @@ function getChromePath() {
     return null;
 }
 
+// ── Marcadores automáticos desde D:\Documents\enlaces.html para Ingreso de Cuentas (Solo Admin) ──
+const ADMIN_BOOKMARKS_HTML_PATH = process.env.ADMIN_BOOKMARKS_HTML_PATH || 'D:\\Documents\\enlaces.html';
+
+function decodeHtmlEntities(str) {
+    return String(str || '')
+        .replace(/&amp;/gi, '&')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;|&apos;/gi, "'")
+        .replace(/&#(\d+);/g, (_, num) => String.fromCharCode(parseInt(num, 10)))
+        .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+        .trim();
+}
+
+function unixToWebkitTime(unixSec) {
+    const sec = parseInt(unixSec, 10);
+    const baseSec = (!isNaN(sec) && sec > 0) ? sec : Math.floor(Date.now() / 1000);
+    return String((BigInt(baseSec) + 11644473600n) * 1000000n);
+}
+
+function parseNetscapeBookmarksHtml(htmlText) {
+    const crypto = require('crypto');
+    let nextId = 4; // 1=bookmark_bar, 2=other, 3=synced
+    const nowWebkit = unixToWebkitTime();
+
+    const makeGuid = () => (typeof crypto.randomUUID === 'function')
+        ? crypto.randomUUID()
+        : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+            const r = Math.random() * 16 | 0;
+            return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+        });
+
+    const bookmarkBarChildren = [];
+    const otherChildren = [];
+    const rootList = [];
+    const stack = [{ children: rootList, isToolbar: false }];
+    let pendingFolder = null;
+
+    const tokenRe = /<DL\b[^>]*>|<\/DL>|<DT>\s*<H3\b([^>]*)>([\s\S]*?)<\/H3>|<DT>\s*<A\b([^>]*)>([\s\S]*?)<\/A>/gi;
+    let m;
+    while ((m = tokenRe.exec(htmlText)) !== null) {
+        const full = m[0];
+        if (/^<DL\b/i.test(full)) {
+            if (pendingFolder) {
+                stack.push(pendingFolder);
+                pendingFolder = null;
+            } else {
+                stack.push({ children: stack[stack.length - 1].children, isToolbar: false, dummy: true });
+            }
+        } else if (/^<\/DL>/i.test(full)) {
+            if (stack.length > 1) stack.pop();
+            pendingFolder = null;
+        } else if (m[1] !== undefined) {
+            const attrs = m[1] || '';
+            const title = decodeHtmlEntities(m[2] || 'Carpeta');
+            const addDateMatch = attrs.match(/ADD_DATE="([^"]*)"/i);
+            const modDateMatch = attrs.match(/LAST_MODIFIED="([^"]*)"/i);
+            const isToolbar = /PERSONAL_TOOLBAR_FOLDER="true"/i.test(attrs);
+
+            if (isToolbar) {
+                pendingFolder = { children: bookmarkBarChildren, isToolbar: true };
+            } else {
+                const folderNode = {
+                    children: [],
+                    date_added: unixToWebkitTime(addDateMatch ? addDateMatch[1] : null),
+                    date_last_used: '0',
+                    date_modified: unixToWebkitTime(modDateMatch && modDateMatch[1] !== '0' ? modDateMatch[1] : null),
+                    guid: makeGuid(),
+                    id: String(nextId++),
+                    name: title,
+                    type: 'folder'
+                };
+                stack[stack.length - 1].children.push(folderNode);
+                pendingFolder = { children: folderNode.children, isToolbar: false };
+            }
+        } else if (m[3] !== undefined) {
+            const attrs = m[3] || '';
+            const title = decodeHtmlEntities(m[4] || 'Enlace');
+            const hrefMatch = attrs.match(/HREF="([^"]*)"/i);
+            const addDateMatch = attrs.match(/ADD_DATE="([^"]*)"/i);
+            const url = decodeHtmlEntities(hrefMatch ? hrefMatch[1] : '');
+            if (url) {
+                const linkNode = {
+                    date_added: unixToWebkitTime(addDateMatch ? addDateMatch[1] : null),
+                    date_last_used: '0',
+                    guid: makeGuid(),
+                    id: String(nextId++),
+                    name: title || url,
+                    type: 'url',
+                    url
+                };
+                stack[stack.length - 1].children.push(linkNode);
+            }
+        }
+    }
+
+    const finalBarChildren = bookmarkBarChildren.length > 0 ? bookmarkBarChildren : rootList;
+    if (bookmarkBarChildren.length > 0 && rootList.length > 0) {
+        otherChildren.push(...rootList);
+    }
+
+    const roots = {
+        bookmark_bar: {
+            children: finalBarChildren,
+            date_added: nowWebkit,
+            date_last_used: '0',
+            date_modified: nowWebkit,
+            guid: '0bc5d13f-2cba-5d74-951f-3f233fe6c908',
+            id: '1',
+            name: 'Barra de marcadores',
+            type: 'folder'
+        },
+        other: {
+            children: otherChildren,
+            date_added: nowWebkit,
+            date_last_used: '0',
+            date_modified: '0',
+            guid: '82b081ec-3dd3-529c-8475-ab6c344590dd',
+            id: '2',
+            name: 'Otros marcadores',
+            type: 'folder'
+        },
+        synced: {
+            children: [],
+            date_added: nowWebkit,
+            date_last_used: '0',
+            date_modified: '0',
+            guid: '4cf2e351-0e85-532b-bb37-df045d8f8d0f',
+            id: '3',
+            name: 'Marcadores de dispositivos móviles',
+            type: 'folder'
+        }
+    };
+
+    const md5 = crypto.createHash('md5');
+    const hashNode = (node) => {
+        md5.update(Buffer.from(String(node.id), 'utf8'));
+        md5.update(Buffer.from(String(node.name || ''), 'utf16le'));
+        if (node.type === 'url') {
+            md5.update(Buffer.from('url', 'utf8'));
+            md5.update(Buffer.from(String(node.url || ''), 'utf8'));
+        } else {
+            md5.update(Buffer.from('folder', 'utf8'));
+            (node.children || []).forEach(hashNode);
+        }
+    };
+    hashNode(roots.bookmark_bar);
+    hashNode(roots.other);
+    hashNode(roots.synced);
+
+    return {
+        checksum: md5.digest('hex'),
+        roots,
+        version: 1
+    };
+}
+
+function prepareAdminProfileWithBookmarks(platformTag = 'admin') {
+    const fs = require('fs');
+    const os = require('os');
+
+    const baseDir = path.join(os.tmpdir(), 'dpc-admin-chrome-profiles');
+    try {
+        fs.mkdirSync(baseDir, { recursive: true });
+        const cutoff = Date.now() - 12 * 60 * 60 * 1000;
+        for (const entry of fs.readdirSync(baseDir)) {
+            const full = path.join(baseDir, entry);
+            try {
+                const st = fs.statSync(full);
+                if (st.isDirectory() && st.mtimeMs < cutoff) {
+                    fs.rmSync(full, { recursive: true, force: true });
+                }
+            } catch (e) { }
+        }
+    } catch (e) { }
+
+    const profileDir = path.join(baseDir, `${platformTag}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+    const defaultDir = path.join(profileDir, 'Default');
+    fs.mkdirSync(defaultDir, { recursive: true });
+
+    try { fs.writeFileSync(path.join(profileDir, 'First Run'), ''); } catch (e) { }
+
+    const prefs = {
+        bookmark_bar: {
+            show_on_all_tabs: true
+        },
+        browser: {
+            check_default_browser: false,
+            has_seen_welcome_page: true
+        }
+    };
+    fs.writeFileSync(path.join(defaultDir, 'Preferences'), JSON.stringify(prefs, null, 2), 'utf8');
+
+    try {
+        if (fs.existsSync(ADMIN_BOOKMARKS_HTML_PATH)) {
+            const htmlText = fs.readFileSync(ADMIN_BOOKMARKS_HTML_PATH, 'utf8');
+            const bookmarksJson = parseNetscapeBookmarksHtml(htmlText);
+            fs.writeFileSync(path.join(defaultDir, 'Bookmarks'), JSON.stringify(bookmarksJson, null, 2), 'utf8');
+            const barCount = bookmarksJson.roots.bookmark_bar.children.length;
+            console.log(`[BOT-BOOKMARKS] ⭐ Marcadores cargados desde ${ADMIN_BOOKMARKS_HTML_PATH} (elementos raíz en barra: ${barCount})`);
+        } else {
+            console.warn(`[BOT-BOOKMARKS] ⚠️ Archivo no encontrado: ${ADMIN_BOOKMARKS_HTML_PATH}`);
+        }
+    } catch (err) {
+        console.warn(`[BOT-BOOKMARKS] ⚠️ Error cargando marcadores: ${err.message}`);
+    }
+
+    return profileDir;
+}
+
 // ── Firebase ───────────────────────────────────────────────────────────────
 const FIREBASE_DB_URL = process.env.FIREBASE_DB_URL || 'https://streamingdpc-7e7fa-default-rtdb.firebaseio.com';
 
@@ -1245,10 +1456,12 @@ async function doNetflixAccountLogin(email, zoomLevel = 80) {
             };
         }
 
-        // Lanzar navegador visible en el escritorio para que el usuario pueda usarlo
+        // Lanzar navegador visible en el escritorio con barra de marcadores (D:\Documents\enlaces.html)
+        const adminProfileDir = prepareAdminProfileWithBookmarks('netflix');
         browser = await puppeteer.launch({
             executablePath: chromePath,
             headless: false,
+            userDataDir: adminProfileDir,
             defaultViewport: null,
             args: [
                 '--no-sandbox',
@@ -1258,6 +1471,8 @@ async function doNetflixAccountLogin(email, zoomLevel = 80) {
                 '--disable-backgrounding-occluded-windows',
                 '--disable-background-timer-throttling',
                 '--disable-renderer-backgrounding',
+                '--no-first-run',
+                '--no-default-browser-check',
                 '--window-position=50,50',
                 '--window-size=1250,850'
             ]
@@ -1899,10 +2114,12 @@ async function doDisneyAccountLogin(email, zoomLevel = 80) {
             };
         }
 
-        // Lanzar navegador visible en el escritorio para que el usuario pueda usarlo
+        // Lanzar navegador visible en el escritorio con barra de marcadores (D:\Documents\enlaces.html)
+        const adminProfileDir = prepareAdminProfileWithBookmarks('disney');
         browser = await puppeteer.launch({
             executablePath: chromePath,
             headless: false,
+            userDataDir: adminProfileDir,
             defaultViewport: null,
             args: [
                 '--no-sandbox',
@@ -1912,6 +2129,8 @@ async function doDisneyAccountLogin(email, zoomLevel = 80) {
                 '--disable-backgrounding-occluded-windows',
                 '--disable-background-timer-throttling',
                 '--disable-renderer-backgrounding',
+                '--no-first-run',
+                '--no-default-browser-check',
                 '--window-position=50,50',
                 '--window-size=1250,850'
             ]
@@ -2278,10 +2497,12 @@ async function doHboMaxAccountLogin(email, zoomLevel = 80) {
             };
         }
 
-        // Lanzar navegador visible en el escritorio para que el usuario pueda usarlo
+        // Lanzar navegador visible en el escritorio con barra de marcadores (D:\Documents\enlaces.html)
+        const adminProfileDir = prepareAdminProfileWithBookmarks('hbomax');
         browser = await puppeteer.launch({
             executablePath: chromePath,
             headless: false,
+            userDataDir: adminProfileDir,
             defaultViewport: null,
             args: [
                 '--no-sandbox',
@@ -2291,6 +2512,8 @@ async function doHboMaxAccountLogin(email, zoomLevel = 80) {
                 '--disable-backgrounding-occluded-windows',
                 '--disable-background-timer-throttling',
                 '--disable-renderer-backgrounding',
+                '--no-first-run',
+                '--no-default-browser-check',
                 '--window-position=50,50',
                 '--window-size=1250,850'
             ]
@@ -2793,10 +3016,12 @@ async function doPrimeAccountLogin(email, zoomLevel = 80) {
             };
         }
 
-        // Lanzar navegador visible en el escritorio para que el usuario pueda usarlo
+        // Lanzar navegador visible en el escritorio con barra de marcadores (D:\Documents\enlaces.html)
+        const adminProfileDir = prepareAdminProfileWithBookmarks('prime');
         browser = await puppeteer.launch({
             executablePath: chromePath,
             headless: false,
+            userDataDir: adminProfileDir,
             defaultViewport: null,
             args: [
                 '--no-sandbox',
@@ -2806,6 +3031,8 @@ async function doPrimeAccountLogin(email, zoomLevel = 80) {
                 '--disable-backgrounding-occluded-windows',
                 '--disable-background-timer-throttling',
                 '--disable-renderer-backgrounding',
+                '--no-first-run',
+                '--no-default-browser-check',
                 '--window-position=50,50',
                 '--window-size=1250,850'
             ]
@@ -3193,6 +3420,8 @@ async function doParamountAccountLogin(email, zoomLevel = 80) {
         const b64Email = Buffer.from(email).toString('base64');
         const b64Pass = Buffer.from(paramountPass).toString('base64');
         const escapedBrowserPath = browserPath.replace(/\\/g, '\\\\');
+        const adminProfileDir = prepareAdminProfileWithBookmarks('paramount');
+        const escapedProfileDir = adminProfileDir.replace(/\\/g, '\\\\');
 
         const psScript = `
 Add-Type -AssemblyName System.Windows.Forms
@@ -3204,6 +3433,9 @@ $password = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64S
 
 Write-Host "[BOT-PARAMOUNT-PS] Iniciando ventana de navegador..."
 $proc = Start-Process -FilePath "${escapedBrowserPath}" -ArgumentList @(
+    "--user-data-dir=${escapedProfileDir}",
+    "--no-first-run",
+    "--no-default-browser-check",
     "--force-device-scale-factor=${scaleFactor}",
     "--window-size=1250,850",
     "--window-position=50,50",
