@@ -130,6 +130,17 @@
   },
   {
     "badge": "Estreno 4 Dic",
+    "title": "Cobalto 60",
+    "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/4/Cobalto 60.mp4",
+    "day": 4,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 4 Dic",
     "title": "El Amor Es Ciego Sudafrica",
     "desc": "Estreno exclusivo del 4 de Diciembre • Streaming DPC",
     "img": "",
