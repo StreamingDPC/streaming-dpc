@@ -427,13 +427,23 @@
         };
     </script>
     <script>
-        window.openWhatsapp = function (phone, text) {
+        window.buildWhatsappUrl = function (phone, text, alreadyEncoded = false) {
             let cleanP = String(phone || '').replace(/\D/g, '');
             if (cleanP.length === 10 && cleanP.startsWith('3')) cleanP = '57' + cleanP;
-            let encodedText = encodeURIComponent(text);
-            let url = (cleanP && phone !== 'null' && phone !== 'undefined') ? 'https://wa.me/' + cleanP + '?text=' + encodedText : 'https://wa.me/?text=' + encodedText;
+            const hasValidPhone = !!(cleanP && phone !== 'null' && phone !== 'undefined');
+            const encodedText = alreadyEncoded ? String(text || '') : encodeURIComponent(String(text || ''));
+            const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+            // En PC usamos web.whatsapp.com directo porque wa.me / api.whatsapp.com corrompen emojis de 4 bytes a 
+            const base = isMobile ? 'https://api.whatsapp.com/send' : 'https://web.whatsapp.com/send';
+            return hasValidPhone
+                ? `${base}?phone=${cleanP}&text=${encodedText}`
+                : `${base}?text=${encodedText}`;
+        };
+
+        window.openWhatsapp = function (phone, text, alreadyEncoded = false) {
+            const url = window.buildWhatsappUrl(phone, text, alreadyEncoded);
             window.open(url, '_blank');
-        }
+        };
     </script>
 </head>
 
@@ -6272,9 +6282,7 @@
         window.adminSendCodeViaWhatsApp = function () {
             if (!window.adminActiveClient || !window.adminLastGeneratedMessage) return;
             const phone = (window.adminActiveClient.phone || '').replace(/\D/g, '');
-            const encoded = encodeURIComponent(window.adminLastGeneratedMessage);
-            const url = phone ? `https://wa.me/${phone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
-            window.open(url, '_blank');
+            window.openWhatsapp(phone || null, window.adminLastGeneratedMessage);
         };
 
         // =====================================================
@@ -14559,8 +14567,7 @@
             const data = window.currentSummaryModalData;
             if (!data) return;
             const text = window.generateClientAnnualSummaryWhatsAppText();
-            const waUrl = `https://wa.me/57${data.phone}?text=${encodeURIComponent(text)}`;
-            window.open(waUrl, '_blank');
+            window.openWhatsapp(data.phone, text);
         };
 
         window.copyClientAnnualSummaryText = function() {
@@ -14784,7 +14791,7 @@
             } else {
                 let waPhone = clientPhone.toString().replace(/\D/g, '');
                 if (waPhone.length === 10 && waPhone.startsWith('3')) waPhone = '57' + waPhone;
-                window.open(`https://wa.me/${waPhone}?text=${encodedMsg}`, '_blank');
+                window.openWhatsapp(waPhone, encodedMsg, true);
             }
         }
 
@@ -14799,7 +14806,7 @@
 
             let waPhone = currentEditingClientPhone.toString().replace(/\D/g, '');
             if (waPhone.length === 10 && waPhone.startsWith('3')) waPhone = '57' + waPhone;
-            window.open('https://wa.me/' + waPhone + '?text=' + encodeURIComponent(msg), '_blank');
+            window.openWhatsapp(waPhone, msg);
         };
 
         window.openManualCRM = function () {
@@ -15370,7 +15377,7 @@
                 const encodedMsg = encodeURIComponent(fullMsgForClient);
                 let waPhone = targetWhatsAppStr.toString().replace(/\D/g, '');
                 if (waPhone.length === 10 && waPhone.startsWith('3')) waPhone = '57' + waPhone;
-                window.open(`https://wa.me/${waPhone}?text=${encodedMsg}`, '_blank');
+                window.openWhatsapp(waPhone, encodedMsg, true);
             }
         }
 
@@ -15649,7 +15656,7 @@
                 const encodedMsg = encodeURIComponent(fullMsg);
                 let waPhone = targetWhatsAppStr.toString().replace(/\D/g, '');
                 if (waPhone.length === 10 && waPhone.startsWith('3')) waPhone = '57' + waPhone;
-                window.open(`https://wa.me/${waPhone}?text=${encodedMsg}`, '_blank');
+                window.openWhatsapp(waPhone, encodedMsg, true);
                 closeAccountTransferModal();
             }
         };
@@ -15708,9 +15715,9 @@
                     sellerWa = sWpp.toString().replace(/\D/g, '');
                     if (sellerWa.length === 10 && sellerWa.startsWith('3')) sellerWa = '57' + sellerWa;
                 }
-                window.open(`https://wa.me/${sellerWa}?text=${encodedMsg}`, '_blank');
+                window.openWhatsapp(sellerWa || null, encodedMsg, true);
             } catch (e) {
-                window.open(`https://wa.me/?text=${encodedMsg}`, '_blank');
+                window.openWhatsapp(null, encodedMsg, true);
             }
         }
 
@@ -23112,7 +23119,7 @@
 
             let waPhone = clientPhone.replace(/\D/g, '');
             if (waPhone.length === 10 && waPhone.startsWith('3')) waPhone = '57' + waPhone;
-            window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+            window.openWhatsapp(waPhone, msg);
         };
 
         // Modal / Acción rápida para agregar un nuevo cliente directo desde Base de Datos
@@ -24421,7 +24428,7 @@
 
                     const waMsg = `¡Hola ${item.nombre || 'amigo'}! 👋 Confirmamos tu ticket de la Ruleta Navideña *${item.ticketId || ''}* (${item.premioLabel}).${fechaBloque}${precioBloque}\n\nEstamos listos para entregarte tu premio. 🎁`;
                     waActionBtn = cleanPhone && cleanPhone !== 'invitado' ? `
-                        <a href="https://api.whatsapp.com/send?phone=57${cleanPhone}&text=${encodeURIComponent(waMsg)}" target="_blank"
+                        <a href="${window.buildWhatsappUrl(cleanPhone, waMsg)}" target="_blank"
                             style="display:inline-flex; align-items:center; gap:4px; background:rgba(37, 211, 102, 0.15); border:1px solid #25D366; color:#25D366; padding:4px 8px; border-radius:6px; font-size:0.75rem; font-weight:700; text-decoration:none;">
                             <i class="fa-brands fa-whatsapp"></i> Chat Ticket
                         </a>
@@ -24546,7 +24553,7 @@
             if (cleanPhone.length === 10 && cleanPhone.startsWith('3')) cleanPhone = '57' + cleanPhone;
             else if (!cleanPhone.startsWith('57') && cleanPhone.length === 10) cleanPhone = '57' + cleanPhone;
 
-            const waUrl = `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodedMsg}`;
+            const waUrl = window.buildWhatsappUrl(cleanPhone, encodedMsg, true);
             window.open(waUrl, '_blank');
         };
 
