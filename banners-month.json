@@ -284,6 +284,28 @@
   },
   {
     "badge": "Estreno 3 Dic",
+    "title": "Gungo Y Los Juegos Cavernicolas",
+    "desc": "Estreno exclusivo del 3 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/3/Gungo y los juegos cavernicolas.mp4",
+    "day": 3,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 3 Dic",
+    "title": "La Guerra De Los Ultimos",
+    "desc": "Estreno exclusivo del 3 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/3/la guerra de los ultimos.mp4",
+    "day": 3,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 3 Dic",
     "title": "Las Llamas Del Poder",
     "desc": "Estreno exclusivo del 3 de Diciembre • Streaming DPC",
     "img": "",
