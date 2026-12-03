@@ -63,6 +63,17 @@
     "monthAbbr": "Dic"
   },
   {
+    "badge": "Estreno 6 Dic",
+    "title": "Boogie Woogie",
+    "desc": "Estreno exclusivo del 6 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/6/Boogie Woogie.mp4",
+    "day": 6,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 5 Dic",
     "title": "El Don",
     "desc": "Estreno exclusivo del 5 de Diciembre • Streaming DPC",
