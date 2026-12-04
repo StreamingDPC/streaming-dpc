@@ -31,6 +31,17 @@
   },
   {
     "badge": "Estreno 8 Dic",
+    "title": "Paramount Publi Diciembre",
+    "desc": "Estreno exclusivo del 8 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/8/paramount publi diciembre.mp4",
+    "day": 8,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 8 Dic",
     "title": "Volver A Florecer",
     "desc": "Estreno exclusivo del 8 de Diciembre • Streaming DPC",
     "img": "",
