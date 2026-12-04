@@ -8,6 +8,94 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 9 Dic",
+    "title": "Ciber Estafadores",
+    "desc": "Estreno exclusivo del 9 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/9/ciber estafadores.mp4",
+    "day": 9,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 9 Dic",
+    "title": "Creaciones Gatasticas",
+    "desc": "Estreno exclusivo del 9 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/9/creaciones gatasticas.mp4",
+    "day": 9,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 9 Dic",
+    "title": "La Cordillera",
+    "desc": "Estreno exclusivo del 9 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/9/la cordillera.mp4",
+    "day": 9,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 9 Dic",
+    "title": "Los Profes",
+    "desc": "Estreno exclusivo del 9 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/9/los profes.mp4",
+    "day": 9,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 9 Dic",
+    "title": "Maxton Hall",
+    "desc": "Estreno exclusivo del 9 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/9/maxton hall.mp4",
+    "day": 9,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 9 Dic",
+    "title": "Motin",
+    "desc": "Estreno exclusivo del 9 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/9/motin.mp4",
+    "day": 9,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 9 Dic",
+    "title": "Ncis New York",
+    "desc": "Estreno exclusivo del 9 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/9/NCIS New York.mp4",
+    "day": 9,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 9 Dic",
+    "title": "Todo Un Parto",
+    "desc": "Estreno exclusivo del 9 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/9/Todo un parto.mp4",
+    "day": 9,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 8 Dic",
     "title": "El Redactor De Discursos",
     "desc": "Estreno exclusivo del 8 de Diciembre • Streaming DPC",
