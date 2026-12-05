@@ -8,6 +8,39 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 10 Dic",
+    "title": "El Asesinato De Jonbenet Ramsey",
+    "desc": "Estreno exclusivo del 10 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/10/el asesinato de jonbenet ramsey.mp4",
+    "day": 10,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 10 Dic",
+    "title": "Permafrost",
+    "desc": "Estreno exclusivo del 10 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/10/permafrost.mp4",
+    "day": 10,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 10 Dic",
+    "title": "Yolanthe T2",
+    "desc": "Estreno exclusivo del 10 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/10/Yolanthe t2.mp4",
+    "day": 10,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 9 Dic",
     "title": "Ciber Estafadores",
     "desc": "Estreno exclusivo del 9 de Diciembre • Streaming DPC",
