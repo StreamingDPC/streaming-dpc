@@ -20,6 +20,17 @@
   },
   {
     "badge": "Estreno 11 Dic",
+    "title": "Batman Knightfall P1",
+    "desc": "Estreno exclusivo del 11 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/11/batman knightfall p1.mp4",
+    "day": 11,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 11 Dic",
     "title": "Cruzando Destinos",
     "desc": "Estreno exclusivo del 11 de Diciembre • Streaming DPC",
     "img": "",
