@@ -86,6 +86,17 @@
   },
   {
     "badge": "Estreno 11 Dic",
+    "title": "Poseido",
+    "desc": "Estreno exclusivo del 11 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/11/poseido.mp4",
+    "day": 11,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 11 Dic",
     "title": "The Rookie T8",
     "desc": "Estreno exclusivo del 11 de Diciembre • Streaming DPC",
     "img": "",
