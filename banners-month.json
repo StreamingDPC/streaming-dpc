@@ -8,6 +8,28 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 12 Dic",
+    "title": "Andrew Tate Imperio Toxico 1",
+    "desc": "Estreno exclusivo del 12 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/12/andrew tate Imperio toxico 1.mp4",
+    "day": 12,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 12 Dic",
+    "title": "Outdoor Boys",
+    "desc": "Estreno exclusivo del 12 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/12/outdoor boys.mp4",
+    "day": 12,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 11 Dic",
     "title": "A Paso Lento E Intenso",
     "desc": "Estreno exclusivo del 11 de Diciembre • Streaming DPC",
