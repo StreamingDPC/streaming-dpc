@@ -328,6 +328,17 @@
   },
   {
     "badge": "Estreno 7 Dic",
+    "title": "I Love La T1",
+    "desc": "Estreno exclusivo del 7 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/7/I Love LA T1.mp4",
+    "day": 7,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 7 Dic",
     "title": "Los Elegidos T6",
     "desc": "Estreno exclusivo del 7 de Diciembre • Streaming DPC",
     "img": "",
