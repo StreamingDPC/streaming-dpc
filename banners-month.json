@@ -8,6 +8,17 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 13 Dic",
+    "title": "El Demonio Vestido De Azul",
+    "desc": "Estreno exclusivo del 13 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/13/el demonio vestido de azul.mp4",
+    "day": 13,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 12 Dic",
     "title": "Andrew Tate Imperio Toxico 1",
     "desc": "Estreno exclusivo del 12 de Diciembre • Streaming DPC",
