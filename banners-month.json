@@ -721,5 +721,49 @@
     "day": 3,
     "month": "Diciembre",
     "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 2 Dic",
+    "title": "Publi Streaming",
+    "desc": "Estreno exclusivo del 2 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/2/publi streaming.mp4",
+    "day": 2,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 2 Dic",
+    "title": "Whatsapp Video 2026 11 12 At 5.46.44 Pm",
+    "desc": "Estreno exclusivo del 2 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/2/WhatsApp Video 2026-11-12 at 5.46.44 PM.mp4",
+    "day": 2,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 2 Dic",
+    "title": "Whatsapp Video 2026 11 12 At 5.47.12 Pm (1)",
+    "desc": "Estreno exclusivo del 2 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/2/WhatsApp Video 2026-11-12 at 5.47.12 PM (1).mp4",
+    "day": 2,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 2 Dic",
+    "title": "Whatsapp Video 2026 11 12 At 5.47.12 Pm",
+    "desc": "Estreno exclusivo del 2 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/2/WhatsApp Video 2026-11-12 at 5.47.12 PM.mp4",
+    "day": 2,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
   }
 ]
