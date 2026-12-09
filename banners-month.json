@@ -8,6 +8,28 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 14 Dic",
+    "title": "Calle Cocomelon",
+    "desc": "Estreno exclusivo del 14 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/14/calle cocomelon.mp4",
+    "day": 14,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 14 Dic",
+    "title": "Sheriff Country",
+    "desc": "Estreno exclusivo del 14 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/14/Sheriff Country.mp4",
+    "day": 14,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 13 Dic",
     "title": "El Demonio Vestido De Azul",
     "desc": "Estreno exclusivo del 13 de Diciembre • Streaming DPC",
