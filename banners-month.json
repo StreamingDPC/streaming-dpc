@@ -8,6 +8,72 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 15 Dic",
+    "title": "Black Butler",
+    "desc": "Estreno exclusivo del 15 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/15/Black butler.mp4",
+    "day": 15,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 15 Dic",
+    "title": "From",
+    "desc": "Estreno exclusivo del 15 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/15/from.mp4",
+    "day": 15,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 15 Dic",
+    "title": "Las Chicas De Valley High",
+    "desc": "Estreno exclusivo del 15 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/15/las chicas de valley high.mp4",
+    "day": 15,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 15 Dic",
+    "title": "No Necesitan Presentacion",
+    "desc": "Estreno exclusivo del 15 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/15/no necesitan presentacion.mp4",
+    "day": 15,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 15 Dic",
+    "title": "Un Equipo De Campeones",
+    "desc": "Estreno exclusivo del 15 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/15/un equipo de campeones.mp4",
+    "day": 15,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 15 Dic",
+    "title": "Vida",
+    "desc": "Estreno exclusivo del 15 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/15/vida.mp4",
+    "day": 15,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 14 Dic",
     "title": "Calle Cocomelon",
     "desc": "Estreno exclusivo del 14 de Diciembre • Streaming DPC",
