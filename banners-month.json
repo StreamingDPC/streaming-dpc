@@ -8,6 +8,116 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 16 Dic",
+    "title": "Beast Games Campeones Del Mundo (1)",
+    "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/16/Beast Games Campeones del Mundo (1).mp4",
+    "day": 16,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 16 Dic",
+    "title": "Confesiones De Un Chaman",
+    "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/16/confesiones de un chaman.mp4",
+    "day": 16,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 16 Dic",
+    "title": "Dulce Destino",
+    "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/16/dulce destino.mp4",
+    "day": 16,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 16 Dic",
+    "title": "Juan Gabriel Mi Primera Bellas Artes",
+    "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/16/Juan Gabriel Mi Primera Bellas Artes.mp4",
+    "day": 16,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 16 Dic",
+    "title": "La Isla Misteriosa",
+    "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/16/la isla misteriosa.mp4",
+    "day": 16,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 16 Dic",
+    "title": "La Jaula",
+    "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/16/la jaula.mp4",
+    "day": 16,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 16 Dic",
+    "title": "Los Devotos",
+    "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/16/los devotos.mp4",
+    "day": 16,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 16 Dic",
+    "title": "Manu Por Ginóbili",
+    "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/16/Manu por Ginóbili.mp4",
+    "day": 16,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 16 Dic",
+    "title": "Otras Vaaciones Desastrosas",
+    "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/16/otras vaaciones desastrosas.mp4",
+    "day": 16,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 16 Dic",
+    "title": "Un Asffaire Mortal La Historia De Pamela Smart",
+    "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/16/un asffaire mortal la historia de Pamela Smart.mp4",
+    "day": 16,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 15 Dic",
     "title": "Black Butler",
     "desc": "Estreno exclusivo del 15 de Diciembre • Streaming DPC",
