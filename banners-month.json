@@ -9,6 +9,17 @@
   },
   {
     "badge": "Estreno 17 Dic",
+    "title": "Amor Toxico",
+    "desc": "Estreno exclusivo del 17 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/17/Amor Toxico.mp4",
+    "day": 17,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 17 Dic",
     "title": "El Crucero De Los Ladrones",
     "desc": "Estreno exclusivo del 17 de Diciembre • Streaming DPC",
     "img": "",
