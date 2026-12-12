@@ -75,6 +75,17 @@
   },
   {
     "badge": "Estreno 16 Dic",
+    "title": "A Season Of Promise",
+    "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/16/A Season of Promise.mp4",
+    "day": 16,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 16 Dic",
     "title": "Beast Games Campeones Del Mundo (1)",
     "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
     "img": "",
