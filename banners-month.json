@@ -130,6 +130,17 @@
   },
   {
     "badge": "Estreno 16 Dic",
+    "title": "La Estrella De Belen",
+    "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/16/La Estrella de Belen.mp4",
+    "day": 16,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 16 Dic",
     "title": "La Isla Misteriosa",
     "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
     "img": "",
