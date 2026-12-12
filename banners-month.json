@@ -228,6 +228,17 @@
     "monthAbbr": "Dic"
   },
   {
+    "badge": "Estreno 16 Dic",
+    "title": "Vaya Caos",
+    "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/16/Vaya Caos.mp4",
+    "day": 16,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 15 Dic",
     "title": "Black Butler",
     "desc": "Estreno exclusivo del 15 de Diciembre • Streaming DPC",
