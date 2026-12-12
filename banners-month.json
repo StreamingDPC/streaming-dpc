@@ -8,6 +8,50 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 17 Dic",
+    "title": "Hasta Verlo Con Los Ojos",
+    "desc": "Estreno exclusivo del 17 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/17/hasta verlo con los ojos.mp4",
+    "day": 17,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 17 Dic",
+    "title": "Kung Fu International Cut",
+    "desc": "Estreno exclusivo del 17 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/17/kung fu international cut.mp4",
+    "day": 17,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 17 Dic",
+    "title": "Quiztopia",
+    "desc": "Estreno exclusivo del 17 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/17/quiztopia.mp4",
+    "day": 17,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 17 Dic",
+    "title": "Tierra Desacostumbrada",
+    "desc": "Estreno exclusivo del 17 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/17/tierra desacostumbrada.mp4",
+    "day": 17,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 16 Dic",
     "title": "Beast Games Campeones Del Mundo (1)",
     "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
