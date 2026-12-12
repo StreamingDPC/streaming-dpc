@@ -262,6 +262,17 @@
   },
   {
     "badge": "Estreno 15 Dic",
+    "title": "La Biblia De Clarence",
+    "desc": "Estreno exclusivo del 15 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/15/La Biblia de Clarence.mp4",
+    "day": 15,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 15 Dic",
     "title": "Las Chicas De Valley High",
     "desc": "Estreno exclusivo del 15 de Diciembre • Streaming DPC",
     "img": "",
