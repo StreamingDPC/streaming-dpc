@@ -163,6 +163,17 @@
   },
   {
     "badge": "Estreno 16 Dic",
+    "title": "Return To Santa",
+    "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/16/Return to Santa.mp4",
+    "day": 16,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 16 Dic",
     "title": "Un Asffaire Mortal La Historia De Pamela Smart",
     "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
     "img": "",
