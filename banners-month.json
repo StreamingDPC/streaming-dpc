@@ -185,6 +185,17 @@
   },
   {
     "badge": "Estreno 16 Dic",
+    "title": "Navidad Sin Los Suegros",
+    "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/16/Navidad sin los Suegros.mp4",
+    "day": 16,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 16 Dic",
     "title": "Otras Vaaciones Desastrosas",
     "desc": "Estreno exclusivo del 16 de Diciembre • Streaming DPC",
     "img": "",
