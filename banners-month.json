@@ -86,6 +86,17 @@
   },
   {
     "badge": "Estreno 18 Dic",
+    "title": "Evangelion  3.33 You Can (not) Redo",
+    "desc": "Estreno exclusivo del 18 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/18/Evangelion_ 3.33 You Can (Not) Redo.mp4",
+    "day": 18,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 18 Dic",
     "title": "Felicidades",
     "desc": "Estreno exclusivo del 18 de Diciembre • Streaming DPC",
     "img": "",
@@ -146,6 +157,17 @@
     "img": "",
     "btnText": "Ver Video",
     "btnLink": "videos/Diciembre/18/legado Awkwafina.mp4",
+    "day": 18,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 18 Dic",
+    "title": "Los Elegidos Los Tres Reyes",
+    "desc": "Estreno exclusivo del 18 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/18/Los Elegidos Los tres Reyes.mp4",
     "day": 18,
     "month": "Diciembre",
     "monthAbbr": "Dic"
