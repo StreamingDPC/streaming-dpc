@@ -8,6 +8,28 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 22 Dic",
+    "title": "La Marcha De Los Jaguares",
+    "desc": "Estreno exclusivo del 22 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/22/la marcha de los jaguares.mp4",
+    "day": 22,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 22 Dic",
+    "title": "Oz Pearlman",
+    "desc": "Estreno exclusivo del 22 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/22/oz pearlman.mp4",
+    "day": 22,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 21 Dic",
     "title": "La Victoria Inesperada De Los Giants",
     "desc": "Estreno exclusivo del 21 de Diciembre • Streaming DPC",
