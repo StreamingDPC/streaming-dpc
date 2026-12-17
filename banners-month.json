@@ -8,6 +8,83 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 23 Dic",
+    "title": "Cliff Booth",
+    "desc": "Estreno exclusivo del 23 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/23/cliff booth.mp4",
+    "day": 23,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 23 Dic",
+    "title": "La Venganza",
+    "desc": "Estreno exclusivo del 23 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/23/la venganza.mp4",
+    "day": 23,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 23 Dic",
+    "title": "Nocturno",
+    "desc": "Estreno exclusivo del 23 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/23/nocturno.mp4",
+    "day": 23,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 23 Dic",
+    "title": "Operacion Vaciar Estanques Por El Mundo",
+    "desc": "Estreno exclusivo del 23 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/23/Operacion Vaciar Estanques por el Mundo.mp4",
+    "day": 23,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 23 Dic",
+    "title": "Pepita La Pistolera",
+    "desc": "Estreno exclusivo del 23 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/23/Pepita la Pistolera.mp4",
+    "day": 23,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 23 Dic",
+    "title": "Twisted Wonderland",
+    "desc": "Estreno exclusivo del 23 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/23/Twisted wonderland.mp4",
+    "day": 23,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 23 Dic",
+    "title": "Un Mal Partido",
+    "desc": "Estreno exclusivo del 23 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/23/Un Mal Partido.mp4",
+    "day": 23,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 22 Dic",
     "title": "La Marcha De Los Jaguares",
     "desc": "Estreno exclusivo del 22 de Diciembre • Streaming DPC",
