@@ -141,6 +141,17 @@
   },
   {
     "badge": "Estreno 18 Dic",
+    "title": "Caballos Lentos",
+    "desc": "Estreno exclusivo del 18 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/18/Caballos Lentos.mp4",
+    "day": 18,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 18 Dic",
     "title": "Cuando El Mundo Se Detiene",
     "desc": "Estreno exclusivo del 18 de Diciembre • Streaming DPC",
     "img": "",
@@ -179,6 +190,17 @@
     "img": "",
     "btnText": "Ver Video",
     "btnLink": "videos/Diciembre/18/Entre Tierras.mp4",
+    "day": 18,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 18 Dic",
+    "title": "Entrega Al Limite",
+    "desc": "Estreno exclusivo del 18 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/18/Entrega al Limite.mp4",
     "day": 18,
     "month": "Diciembre",
     "monthAbbr": "Dic"
