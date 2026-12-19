@@ -8,6 +8,50 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 25 Dic",
+    "title": "Gameday",
+    "desc": "Estreno exclusivo del 25 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/25/gameday.mp4",
+    "day": 25,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 25 Dic",
+    "title": "Harry Potter La Piedra Filosofal",
+    "desc": "Estreno exclusivo del 25 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/25/harry potter la piedra Filosofal.mp4",
+    "day": 25,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 25 Dic",
+    "title": "Misiones Cruzadas 2",
+    "desc": "Estreno exclusivo del 25 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/25/misiones cruzadas 2.mp4",
+    "day": 25,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 25 Dic",
+    "title": "Partidos De Navidad",
+    "desc": "Estreno exclusivo del 25 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/25/Partidos de Navidad.mp4",
+    "day": 25,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 24 Dic",
     "title": "Emily En Paris",
     "desc": "Estreno exclusivo del 24 de Diciembre • Streaming DPC",
