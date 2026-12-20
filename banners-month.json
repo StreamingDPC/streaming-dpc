@@ -20,6 +20,17 @@
   },
   {
     "badge": "Estreno 26 Dic",
+    "title": "Merrycrhismas",
+    "desc": "Estreno exclusivo del 26 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/26/merrycrhismas.mp4",
+    "day": 26,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 26 Dic",
     "title": "The Kings Trust",
     "desc": "Estreno exclusivo del 26 de Diciembre • Streaming DPC",
     "img": "",
