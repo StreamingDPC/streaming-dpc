@@ -8,6 +8,17 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 27 Dic",
+    "title": "Los Crimenes De Are T2",
+    "desc": "Estreno exclusivo del 27 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/27/Los Crimenes de Are t2.mp4",
+    "day": 27,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 26 Dic",
     "title": "Animales Excentricos",
     "desc": "Estreno exclusivo del 26 de Diciembre • Streaming DPC",
