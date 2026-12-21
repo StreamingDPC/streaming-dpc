@@ -218,6 +218,17 @@
   },
   {
     "badge": "Estreno 21 Dic",
+    "title": "Echo 3",
+    "desc": "Estreno exclusivo del 21 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/21/echo 3.mp4",
+    "day": 21,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 21 Dic",
     "title": "La Victoria Inesperada De Los Giants",
     "desc": "Estreno exclusivo del 21 de Diciembre • Streaming DPC",
     "img": "",
