@@ -129,6 +129,17 @@
     "monthAbbr": "Dic"
   },
   {
+    "badge": "Estreno 24 Dic",
+    "title": "Un Partido Aparte",
+    "desc": "Estreno exclusivo del 24 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/24/Un Partido Aparte.mp4",
+    "day": 24,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 23 Dic",
     "title": "Cliff Booth",
     "desc": "Estreno exclusivo del 23 de Diciembre • Streaming DPC",
