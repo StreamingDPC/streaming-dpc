@@ -19,6 +19,17 @@
     "monthAbbr": "Dic"
   },
   {
+    "badge": "Estreno 28 Dic",
+    "title": "Jesse James West En Español",
+    "desc": "Estreno exclusivo del 28 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/28/Jesse James West en español.mp4",
+    "day": 28,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 27 Dic",
     "title": "Los Crimenes De Are T2",
     "desc": "Estreno exclusivo del 27 de Diciembre • Streaming DPC",
