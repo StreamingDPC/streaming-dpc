@@ -229,6 +229,17 @@
   },
   {
     "badge": "Estreno 23 Dic",
+    "title": "Soy Soltero",
+    "desc": "Estreno exclusivo del 23 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/23/Soy Soltero.mp4",
+    "day": 23,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 23 Dic",
     "title": "Twisted Wonderland",
     "desc": "Estreno exclusivo del 23 de Diciembre • Streaming DPC",
     "img": "",
