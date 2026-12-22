@@ -86,6 +86,17 @@
   },
   {
     "badge": "Estreno 25 Dic",
+    "title": "Frutos Prohibidos",
+    "desc": "Estreno exclusivo del 25 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/25/Frutos Prohibidos.mp4",
+    "day": 25,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 25 Dic",
     "title": "Gameday",
     "desc": "Estreno exclusivo del 25 de Diciembre • Streaming DPC",
     "img": "",
