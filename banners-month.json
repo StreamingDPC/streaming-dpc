@@ -8,6 +8,17 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 29 Dic",
+    "title": "Una Nacion En La Red De Las Drogas",
+    "desc": "Estreno exclusivo del 29 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/29/una nacion en la red de las drogas.mp4",
+    "day": 29,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 28 Dic",
     "title": "Delfines Un Encuentro Fascinante",
     "desc": "Estreno exclusivo del 28 de Diciembre • Streaming DPC",
