@@ -8,6 +8,72 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 30 Dic",
+    "title": "Always Yours Never Mine",
+    "desc": "Estreno exclusivo del 30 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/30/Always Yours Never Mine.mp4",
+    "day": 30,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 30 Dic",
+    "title": "Arrepentimiento",
+    "desc": "Estreno exclusivo del 30 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/30/Arrepentimiento.mp4",
+    "day": 30,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 30 Dic",
+    "title": "Jugando Con Fuego Alemania T3",
+    "desc": "Estreno exclusivo del 30 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/30/Jugando con Fuego Alemania t3.mp4",
+    "day": 30,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 30 Dic",
+    "title": "La Maldicion De La Soga 4 Kuntilanak",
+    "desc": "Estreno exclusivo del 30 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/30/La Maldicion de la Soga 4 Kuntilanak.mp4",
+    "day": 30,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 30 Dic",
+    "title": "Stick T2",
+    "desc": "Estreno exclusivo del 30 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/30/stick t2.mp4",
+    "day": 30,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 30 Dic",
+    "title": "The Later Daters Celegridades Solteras",
+    "desc": "Estreno exclusivo del 30 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/30/The Later Daters Celegridades Solteras.mp4",
+    "day": 30,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 29 Dic",
     "title": "Una Nacion En La Red De Las Drogas",
     "desc": "Estreno exclusivo del 29 de Diciembre • Streaming DPC",
