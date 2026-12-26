@@ -97,6 +97,17 @@
   },
   {
     "badge": "Estreno 30 Dic",
+    "title": "Desafio Sobre Olas",
+    "desc": "Estreno exclusivo del 30 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/30/Desafio sobre Olas.mp4",
+    "day": 30,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 30 Dic",
     "title": "Jugando Con Fuego Alemania T3",
     "desc": "Estreno exclusivo del 30 de Diciembre • Streaming DPC",
     "img": "",
@@ -119,6 +130,17 @@
   },
   {
     "badge": "Estreno 30 Dic",
+    "title": "Prisionera Del Espacio",
+    "desc": "Estreno exclusivo del 30 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/30/Prisionera del Espacio.mp4",
+    "day": 30,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 30 Dic",
     "title": "Stick T2",
     "desc": "Estreno exclusivo del 30 de Diciembre • Streaming DPC",
     "img": "",
@@ -135,6 +157,17 @@
     "img": "",
     "btnText": "Ver Video",
     "btnLink": "videos/Diciembre/30/The Later Daters Celegridades Solteras.mp4",
+    "day": 30,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 30 Dic",
+    "title": "Vecinos En La Mira",
+    "desc": "Estreno exclusivo del 30 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/30/Vecinos en la Mira.mp4",
     "day": 30,
     "month": "Diciembre",
     "monthAbbr": "Dic"
