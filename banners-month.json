@@ -8,6 +8,72 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 31 Dic",
+    "title": "Countdown Concert",
+    "desc": "Estreno exclusivo del 31 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/31/countdown concert.mp4",
+    "day": 31,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 31 Dic",
+    "title": "El Dia",
+    "desc": "Estreno exclusivo del 31 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/31/El Dia.mp4",
+    "day": 31,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 31 Dic",
+    "title": "Hasan Vs Ronny",
+    "desc": "Estreno exclusivo del 31 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/31/Hasan vs Ronny.mp4",
+    "day": 31,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 31 Dic",
+    "title": "New Amsterdam",
+    "desc": "Estreno exclusivo del 31 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/31/New Amsterdam.mp4",
+    "day": 31,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 31 Dic",
+    "title": "Rick Y Morty",
+    "desc": "Estreno exclusivo del 31 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/31/Rick y Morty.mp4",
+    "day": 31,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 31 Dic",
+    "title": "Sendokai Champions",
+    "desc": "Estreno exclusivo del 31 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/31/Sendokai Champions.mp4",
+    "day": 31,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
     "badge": "Estreno 30 Dic",
     "title": "Always Yours Never Mine",
     "desc": "Estreno exclusivo del 30 de Diciembre • Streaming DPC",
