@@ -11,11 +11,42 @@ const MONTH_NAMES = [
     'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
     'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
 ];
+
+function getArgValue(list, flags) {
+    for (let i = 0; i < list.length; i++) {
+        if (flags.includes(list[i]) && i + 1 < list.length) {
+            return String(list[i + 1]).trim();
+        }
+    }
+    return null;
+}
+
+function normalizeFolder(raw) {
+    if (!raw) return '';
+    return String(raw)
+        .replace(/\\/g, '/')
+        .replace(/^\.\/+/, '')
+        .replace(/^\/+|\/+$/g, '')
+        .split('/')
+        .filter(s => s && s !== '.' && s !== '..')
+        .join('/');
+}
+
+const rawFolder = getArgValue(args, ['--folder', '-f', '--dest']);
+const targetFolder = normalizeFolder(rawFolder);
+const rawYear = getArgValue(args, ['--year', '-y']);
+const targetYear = rawYear || (targetFolder.match(/(?:^|\/)(20\d{2})(?:\/|$)/) || [])[1] || '';
+const customVideosDir = getArgValue(args, ['--videos-dir']);
+
+const rawMonth = getArgValue(args, ['--month', '-m']);
 let targetMonth = MONTH_NAMES[new Date().getMonth()];
-const monthIdx = args.findIndex(a => a === '--month' || a === '-m');
-if (monthIdx !== -1 && args[monthIdx + 1]) {
-    const rawM = args[monthIdx + 1].trim();
-    targetMonth = rawM.charAt(0).toUpperCase() + rawM.slice(1).toLowerCase();
+if (rawMonth) {
+    targetMonth = rawMonth.charAt(0).toUpperCase() + rawMonth.slice(1).toLowerCase();
+} else if (targetFolder) {
+    const segs = targetFolder.split('/').filter(Boolean);
+    const lastSeg = segs[segs.length - 1] || '';
+    const hit = MONTH_NAMES.find(m => m.toLowerCase() === lastSeg.toLowerCase());
+    targetMonth = hit || (lastSeg ? lastSeg.charAt(0).toUpperCase() + lastSeg.slice(1).toLowerCase() : targetMonth);
 }
 
 let count = 'all';
@@ -46,10 +77,12 @@ if (rangeIdx !== -1) {
 }
 
 // 2. Detectar argumento suelto con rango ej: "2-12", "del 2 al 12", "2 al 12", "2 a 12", "2 hasta 12"
+const valuedFlags = new Set(['--month', '-m', '--folder', '-f', '--dest', '--year', '-y', '--videos-dir', '--day', '-d', '--range', '-r']);
 if (fromDay === null && rangeIdx === -1) {
-    const combinedArgs = args.join(' ');
+    const positionalArgs = args.filter((a, idx) => !a.startsWith('-') && !(idx > 0 && valuedFlags.has(args[idx - 1])));
+    const combinedArgs = positionalArgs.join(' ');
     const rangeMatch = combinedArgs.match(/(?:del?\s+)?(\d+)\s*(?:-|a|al|hasta)\s*(\d+)/i);
-    if (rangeMatch && !combinedArgs.includes('--day') && !combinedArgs.includes('-d')) {
+    if (rangeMatch) {
         fromDay = Number(rangeMatch[1]);
         toDay = Number(rangeMatch[2]);
         count = 'all';
@@ -78,7 +111,8 @@ if (dayIdx !== -1 && fromDay === null) {
 // 4. Cantidad numérica pura si no es rango ni día
 if (targetDay === null && fromDay === null) {
     const singleNum = args.find((a, idx) => {
-        if (idx > 0 && (args[idx - 1] === '--month' || args[idx - 1] === '-m' || args[idx - 1] === '--day' || args[idx - 1] === '-d' || args[idx - 1] === '--range' || args[idx - 1] === '-r')) return false;
+        if (a.startsWith('-')) return false;
+        if (idx > 0 && valuedFlags.has(args[idx - 1])) return false;
         return !isNaN(Number(a)) && a.trim() !== '';
     });
     if (singleNum && !args.includes('--all') && !args.includes('all')) {
@@ -136,6 +170,22 @@ function sendPostStatus(payload) {
 }
 
 async function run() {
+    const folderDisplay = targetFolder || targetMonth;
+    if (args.includes('--dry-run')) {
+        console.log(JSON.stringify({
+            count,
+            month: targetMonth,
+            folder: targetFolder,
+            year: targetYear || null,
+            videosDir: customVideosDir || null,
+            day: targetDay,
+            fromDay,
+            toDay,
+            range: (fromDay !== null && toDay !== null) ? `${Math.min(fromDay, toDay)}-${Math.max(fromDay, toDay)}` : null
+        }, null, 2));
+        return;
+    }
+
     console.log('📡 Verificando conexión con el Robot de WhatsApp (CMR Whatsapp)...');
     const isOnline = await checkBotStatus();
 
@@ -147,20 +197,29 @@ async function run() {
     }
 
     console.log('✅ Robot de WhatsApp conectado y listo.');
-    console.log(`📂 Carpeta de mes activa: ${targetMonth} (videos\\${targetMonth})`);
-    let descTarget = `TODOS los videos disponibles de ${targetMonth}`;
+    console.log(`📂 Carpeta activa: videos\\${folderDisplay.replace(/\//g, '\\')}`);
+    let descTarget = `TODOS los videos disponibles de ${folderDisplay}`;
     if (fromDay !== null && toDay !== null) {
-        descTarget = `los videos de ${targetMonth} del día ${Math.min(fromDay, toDay)} al día ${Math.max(fromDay, toDay)}`;
+        descTarget = `los videos de ${folderDisplay} del día ${Math.min(fromDay, toDay)} al día ${Math.max(fromDay, toDay)}`;
     } else if (targetDay !== null) {
-        descTarget = `los videos del día ${targetDay} de ${targetMonth}`;
+        descTarget = `los videos del día ${targetDay} de ${folderDisplay}`;
     } else if (count !== 'all') {
-        descTarget = `${count} video(s) de ${targetMonth}`;
+        descTarget = `${count} video(s) de ${folderDisplay}`;
     }
 
     console.log(`📤 Solicitando subida de ${descTarget} a tus Estados de WhatsApp...`);
 
     try {
-        const payload = { count, month: targetMonth, day: targetDay, fromDay, toDay };
+        const payload = {
+            count,
+            month: targetMonth,
+            folder: targetFolder || undefined,
+            year: targetYear || undefined,
+            videosDir: customVideosDir || undefined,
+            day: targetDay,
+            fromDay,
+            toDay
+        };
         if (fromDay !== null && toDay !== null) {
             payload.range = `${Math.min(fromDay, toDay)}-${Math.max(fromDay, toDay)}`;
         }
