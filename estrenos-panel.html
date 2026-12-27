@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <title>Streaming DPC — Gestor Visual de Estrenos</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #070b14;
+            --surface: #101828;
+            --surface-2: #172136;
+            --border: rgba(148, 163, 184, 0.18);
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --cyan: #00d2ff;
+            --blue: #2563eb;
+            --green: #10b981;
+            --wa: #25d366;
+            --amber: #f59e0b;
+            --red: #ef4444;
+            --radius: 16px;
+            accent-color: var(--cyan);
+            scrollbar-color: #334155 #0b1120;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at top right, rgba(0, 210, 255, 0.08), transparent 45%), var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.45;
+        }
+        .wrap {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 20px 18px 40px;
+        }
+
+        /* Header */
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 18px 22px;
+            background: linear-gradient(135deg, #0f172a 0%, #162238 100%);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            margin-bottom: 18px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+        }
+        .brand h1 {
+            margin: 0;
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .brand p {
+            margin: 4px 0 0;
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+        .topbar-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+        .pill-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 13px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            border: 1px solid var(--border);
+            background: rgba(15, 23, 42, 0.7);
+        }
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--red);
+            box-shadow: 0 0 8px var(--red);
+        }
+        .dot.on {
+            background: var(--wa);
+            box-shadow: 0 0 10px var(--wa);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        @media (max-width: 760px) {
+            .tabs { grid-template-columns: repeat(2, 1fr); }
+        }
+        .tab-btn {
+            appearance: none;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--muted);
+            padding: 14px 16px;
+            border-radius: 14px;
+            font-size: 0.95rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+        }
+        .tab-btn:hover {
+            border-color: rgba(0, 210, 255, 0.45);
+            color: var(--text);
+            transform: translateY(-1px);
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, rgba(0, 210, 255, 0.18), rgba(37, 99, 235, 0.22));
+            border-color: var(--cyan);
+            color: #ffffff;
+            box-shadow: 0 8px 22px rgba(0, 210, 255, 0.16);
+        }
+        .tab-btn.active[data-tab="delete"] {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(153, 27, 27, 0.24));
+            border-color: var(--red);
+            box-shadow: 0 8px 22px rgba(239, 68, 68, 0.16);
+        }
+        .tab-btn.active[data-tab="whatsapp"] {
+            background: linear-gradient(135deg, rgba(37, 211, 102, 0.2), rgba(16, 185, 129, 0.22));
+            border-color: var(--wa);
+            box-shadow: 0 8px 22px rgba(37, 211, 102, 0.18);
+        }
+
+        /* Panels & Cards */
+        .panel { display: none; }
+        .panel.active { display: block; }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        .card-title {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 0 0 14px;
+        }
+        .card-title h2 {
+            margin: 0;
+            font-size: 1.05rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .step-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: rgba(0, 210, 255, 0.16);
+            border: 1px solid rgba(0, 210, 255, 0.4);
+            color: var(--cyan);
+            font-size: 0.8rem;
+            font-weight: 800;
+        }
+        .path-box {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            background: #0a1020;
+            border: 1px solid var(--border);
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 0.83rem;
+            color: #cbd5e1;
+            margin-bottom: 14px;
+            word-break: break-all;
+        }
+
+        /* Folder Grid */
+        .folder-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+            gap: 10px;
+        }
+        .folder-card {
+            appearance: none;
+            text-align: left;
+            background: var(--surface-2);
+            border: 1.5px solid var(--border);
+            border-radius: 13px;
+            padding: 13px 14px;
+            color: var(--text);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            transition: border-color 0.14s ease, transform 0.12s ease, background 0.14s ease;
+        }
+        .folder-card:hover {
+            border-color: var(--cyan);
+            transform: translateY(-1px);
+        }
+        .folder-card.selected {
+            border-color: var(--cyan);
+            background: rgba(0, 210, 255, 0.14);
+            box-shadow: 0 0 0 1px rgba(0, 210, 255, 0.35) inset;
+        }
+        .folder-card.selected-red {
+            border-color: var(--red);
+            background: rgba(239, 68, 68, 0.14);
+        }
+        .folder-card.selected-wa {
+            border-color: var(--wa);
+            background: rgba(37, 211, 102, 0.14);
+        }
+        .folder-name {
+            font-weight: 800;
+            font-size: 0.96rem;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            word-break: break-word;
+        }
+        .folder-meta {
+            font-size: 0.76rem;
+            color: var(--muted);
+        }
+
+        /* Day Chips */
+        .quick-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .day-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+            gap: 8px;
+        }
+        .day-chip {
+            appearance: none;
+            padding: 10px 10px;
+            border-radius: 11px;
+            border: 1.5px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            font-weight: 700;
+            font-size: 0.88rem;
+            transition: border-color 0.12s ease, background 0.12s ease, transform 0.1s ease;
+        }
+        .day-chip small {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--muted);
+        }
+        .day-chip:hover { border-color: var(--cyan); }
+        .day-chip.active {
+            border-color: var(--cyan);
+            background: rgba(0, 210, 255, 0.2);
+            color: #ffffff;
+        }
+        .day-chip.active-red {
+            border-color: var(--red);
+            background: rgba(239, 68, 68, 0.22);
+            color: #ffffff;
+        }
+        .day-chip.active-wa {
+            border-color: var(--wa);
+            background: rgba(37, 211, 102, 0.22);
+            color: #ffffff;
+        }
+
+        /* Inputs & Buttons */
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+        input[type="text"], input[type="number"], select {
+            background: #0a1020;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 13px;
+            font-size: 0.9rem;
+            min-width: 140px;
+        }
+        input[type="text"]:focus, input[type="number"]:focus, select:focus {
+            outline: 2px solid rgba(0, 210, 255, 0.45);
+            border-color: var(--cyan);
+        }
+        .btn {
+            appearance: none;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text);
+            padding: 10px 16px;
+            border-radius: 11px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: filter 0.14s ease, transform 0.12s ease, border-color 0.14s ease;
+        }
+        .btn:hover:not(:disabled) {
+            filter: brightness(1.1);
+            border-color: rgba(255, 255, 255, 0.28);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-sm {
+            padding: 7px 12px;
+            font-size: 0.8rem;
+            border-radius: 9px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #0284c7, #2563eb);
+            border-color: rgba(56, 189, 248, 0.45);
+            color: #ffffff;
+            padding: 13px 22px;
+            font-size: 0.96rem;
+        }
+        .btn-wa {
+            background: linear-gradient(135deg, #16a34a, #25d366);
+            border-color: rgba(37, 211, 102, 0.5);
+            color: #052e16;
+            padding: 13px 22px;
+            font-size: 0.96rem;
+            font-weight: 800;
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            border-color: rgba(248, 113, 113, 0.45);
+            color: #ffffff;
+            padding: 12px 20px;
+            font-size: 0.92rem;
+        }
+        .btn-warn {
+            background: rgba(245, 158, 11, 0.16);
+            border-color: rgba(245, 158, 11, 0.45);
+            color: #fcd34d;
+        }
+
+        .checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #e2e8f0;
+            cursor: pointer;
+            user-select: none;
+        }
+        .checkbox-label input {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .mode-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        /* Status & Log */
+        .status-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid var(--border);
+            margin-bottom: 12px;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+        .status-banner.ok { border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+        .status-banner.err { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+        .status-banner.busy { border-color: rgba(0, 210, 255, 0.5); color: #7dd3fc; }
+        .log-box {
+            background: #04070f;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 0.8rem;
+            color: #cbd5e1;
+            max-height: 260px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin: 0;
+        }
+        .empty-hint {
+            padding: 18px;
+            text-align: center;
+            color: var(--muted);
+            border: 1px dashed var(--border);
+            border-radius: 12px;
+            font-size: 0.88rem;
+        }
+
+        /* Native <dialog> modal (Modern Web Guidance) */
+        dialog:modal {
+            overscroll-behavior: contain;
+            background: #101828;
+            color: var(--text);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            border-radius: 18px;
+            padding: 24px;
+            max-width: 440px;
+            width: calc(100% - 32px);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+        }
+        dialog::backdrop {
+            background: rgba(2, 6, 23, 0.78);
+            backdrop-filter: blur(6px);
+            overflow: hidden;
+            overscroll-behavior: contain;
+        }
+        dialog h1 {
+            margin: 0 0 10px;
+            font-size: 1.15rem;
+        }
+        dialog p {
+            margin: 0 0 20px;
+            color: #cbd5e1;
+            font-size: 0.92rem;
+        }
+        dialog .dlg-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header class="topbar">
+            <div class="brand">
+                <h1>🎬 Streaming DPC — Gestor Visual de Estrenos</h1>
+                <p>Elige tus carpetas con clics: sincroniza, libera espacio y publica en Estados de WhatsApp.</p>
+            </div>
+            <div class="topbar-actions">
+                <span class="pill-status" id="wa-status-pill">
+                    <span class="dot" id="wa-dot"></span>
+                    <span id="wa-status-text">Comprobando WhatsApp...</span>
+                </span>
+                <button type="button" class="btn btn-sm" id="btn-open-videos">📂 Abrir carpeta videos</button>
+                <button type="button" class="btn btn-sm" id="btn-refresh-all">↻ Actualizar</button>
+            </div>
+        </header>
+
+        <nav class="tabs" aria-label="Secciones principales">
+            <button type="button" class="tab-btn active" data-tab="sync">📥 Sincronizar</button>
+            <button type="button" class="tab-btn" data-tab="delete">🗑️ Eliminar</button>
+            <button type="button" class="tab-btn" data-tab="whatsapp">📲 WhatsApp Estados</button>
+            <button type="button" class="tab-btn" data-tab="config">⚙️ Carpetas</button>
+        </nav>
+
+        <!-- ================= TAB 1: SINCRONIZAR ================= -->
+        <section class="panel active" id="panel-sync">
+            <div class="card">
+                <div class="card-title">
+                    <h2><span class="step-badge">1</span> Elige la carpeta de ORIGEN (Disco D:)</h2>
+                    <div class="row">
+                        <button type="button" class="btn btn-sm" id="btn-sync-up">⬆ Subir nivel</button>
+                        <button type="button" class="btn btn-sm btn-warn" id="btn-sync-pick-win">📁 Examinar en Windows...</button>
+                    </div>
+                </div>
+                <div class="path-box">
+                    <span id="sync-source-path">Cargando...</span>
+                </div>
+                <div id="sync-subdirs-wrap"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <h2><span class="step-badge">2</span> Carpeta DESTINO dentro de videos\</h2>
+                    <div class="row" id="sync-dest-presets"></div>
+                </div>
+                <div class="row">
+                    <span style="color:var(--muted); font-size:0.88rem; font-weight:700;">videos\</span>
+                    <input type="text" id="sync-dest-input" style="flex:1; min-width:220px;" placeholder="Ej: 2027/Enero">
+                    <span style="color:var(--muted); font-size:0.8rem;" id="sync-dest-meta"></span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <h2><span class="step-badge">3</span> Elige los días a sincronizar</h2>
+                    <div class="quick-bar" style="margin:0;">
+                        <button type="button" class="btn btn-sm" id="btn-sync-all-days">Seleccionar todos</button>
+                        <button type="button" class="btn btn-sm" id="btn-sync-last-3">Últimos 3 días</button>
+                        <button type="button" class="btn btn-sm" id="btn-sync-last-7">Últimos 7 días</button>
+                        <button type="button" class="btn btn-sm" id="btn-sync-clear-days">Limpiar</button>
+                    </div>
+                </div>
+                <div id="sync-days-wrap" class="empty-hint">Selecciona una carpeta con días o videos arriba.</div>
+
+                <div class="row" style="margin-top:18px; justify-content:space-between;">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="sync-auto-push" checked>
+                        Subir automáticamente a GitHub y Render al terminar
+                    </label>
+                    <div class="row">
+                        <button type="button" class="btn" id="btn-manual-push">🚀 Solo subir a GitHub</button>
+                        <button type="button" class="btn btn-primary" id="btn-run-sync">⚡ Sincronizar Estrenos</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 2: ELIMINAR ================= -->
+        <section class="panel" id="panel-delete">
+            <div class="card">
+                <div class="card-title">
+                    <h2><span class="step-badge">1</span> Elige qué carpeta en videos\ deseas limpiar</h2>
+                </div>
+                <div id="del-folders-wrap" class="folder-grid"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <h2><span class="step-badge">2</span> Selecciona los días a eliminar</h2>
+                    <div class="quick-bar" style="margin:0;">
+                        <button type="button" class="btn btn-sm" id="btn-del-old">Seleccionar más antiguos (mitad)</button>
+                        <button type="button" class="btn btn-sm" id="btn-del-all">Seleccionar todos</button>
+                        <button type="button" class="btn btn-sm" id="btn-del-clear">Limpiar</button>
+                    </div>
+                </div>
+                <div id="del-days-wrap" class="empty-hint">Haz clic en una carpeta arriba para ver sus días.</div>
+
+                <div class="row" style="margin-top:18px; justify-content:space-between;">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="del-auto-push" checked>
+                        Subir limpieza a GitHub y Render
+                    </label>
+                    <div class="row">
+                        <button type="button" class="btn btn-danger" id="btn-del-days">🗑️ Eliminar días seleccionados</button>
+                        <button type="button" class="btn btn-warn" id="btn-del-folder">💣 Eliminar carpeta completa</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 3: WHATSAPP ESTADOS ================= -->
+        <section class="panel" id="panel-whatsapp">
+            <div class="card">
+                <div class="card-title">
+                    <h2><span class="step-badge">1</span> Elige la carpeta de videos para WhatsApp</h2>
+                </div>
+                <div id="wa-folders-wrap" class="folder-grid"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <h2><span class="step-badge">2</span> ¿Qué deseas publicar en tus Estados?</h2>
+                </div>
+                <div class="mode-grid" id="wa-modes">
+                    <button type="button" class="folder-card selected-wa" data-mode="all">
+                        <span class="folder-name">📦 Todos los videos</span>
+                        <span class="folder-meta">De mayor a menor día</span>
+                    </button>
+                    <button type="button" class="folder-card" data-mode="day">
+                        <span class="folder-name">📅 Un día específico</span>
+                        <span class="folder-meta">Eliges el día con un clic</span>
+                    </button>
+                    <button type="button" class="folder-card" data-mode="range">
+                        <span class="folder-name">📆 Un rango de días</span>
+                        <span class="folder-meta">Ej: del día 1 al 5</span>
+                    </button>
+                    <button type="button" class="folder-card" data-mode="count">
+                        <span class="folder-name">🎯 Últimos N videos</span>
+                        <span class="folder-meta">Incluye 1 video de prueba</span>
+                    </button>
+                </div>
+
+                <div id="wa-mode-detail" style="margin-top:12px;"></div>
+
+                <div class="row" style="margin-top:18px; justify-content:flex-end;">
+                    <button type="button" class="btn btn-wa" id="btn-run-wa">📲 Publicar en Estados de WhatsApp</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 4: CONFIGURAR CARPETAS ================= -->
+        <section class="panel" id="panel-config">
+            <div class="card">
+                <div class="card-title">
+                    <h2>⚙️ Carpetas por defecto (se guardan automáticamente)</h2>
+                    <button type="button" class="btn btn-sm btn-warn" id="btn-cfg-reset">↺ Restaurar originales (2027)</button>
+                </div>
+
+                <div style="margin-bottom:18px;">
+                    <div style="font-weight:700; margin-bottom:6px;">Carpeta raíz de origen (donde están 2026, 2027, etc.)</div>
+                    <div class="path-box">
+                        <span id="cfg-source-text">...</span>
+                        <button type="button" class="btn btn-sm btn-warn" id="btn-cfg-pick-source">📁 Examinar en Windows...</button>
+                    </div>
+                </div>
+
+                <div style="margin-bottom:18px;">
+                    <div style="font-weight:700; margin-bottom:6px;">Año / carpeta principal por defecto</div>
+                    <div id="cfg-years-wrap" class="row"></div>
+                </div>
+
+                <div>
+                    <div style="font-weight:700; margin-bottom:6px;">Carpeta destino de videos del proyecto (videos\)</div>
+                    <div class="path-box">
+                        <span id="cfg-videos-text">...</span>
+                        <button type="button" class="btn btn-sm btn-warn" id="btn-cfg-pick-videos">📁 Examinar en Windows...</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ESTADO Y REGISTRO ================= -->
+        <section class="card" aria-label="Estado de operaciones">
+            <div class="status-banner" id="status-banner" role="status" aria-live="polite">
+                <span id="status-text">✅ Listo. Selecciona una carpeta para comenzar.</span>
+                <span id="banners-badge" style="font-size:0.8rem; color:var(--muted);"></span>
+            </div>
+            <pre class="log-box" id="log-box">Esperando tu selección...</pre>
+        </section>
+    </div>
+
+    <!-- Modal nativo de confirmación (Modern Web Guidance) -->
+    <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+        <h1 id="confirm-title">Confirmar acción</h1>
+        <p id="confirm-msg"></p>
+        <form method="dialog" class="dlg-actions">
+            <button type="submit" value="cancel" class="btn" autofocus>Cancelar</button>
+            <button type="submit" value="confirm" class="btn btn-danger">Sí, eliminar</button>
+        </form>
+    </dialog>
+
+    <script>
+        const state = {
+            config: null,
+            sourceRootDirs: [],
+            localFolders: [],
+            whatsappOnline: false,
+            bannersCount: 0,
+            // Sync tab
+            browseData: null,
+            syncSelectedDays: new Set(),
+            // Delete tab
+            delSelectedFolder: null,
+            delSelectedDays: new Set(),
+            // WhatsApp tab
+            waSelectedFolder: null,
+            waMode: 'all',
+            waDay: null,
+            waFromDay: null,
+            waToDay: null,
+            waCount: 1,
+            busy: false
+        };
+
+        const $ = (id) => document.getElementById(id);
+
+        function setStatus(text, kind = '', logText = null) {
+            const banner = $('status-banner');
+            banner.className = 'status-banner' + (kind ? ' ' + kind : '');
+            $('status-text').textContent = text;
+            if (logText !== null) {
+                $('log-box').textContent = logText;
+                $('log-box').scrollTop = $('log-box').scrollHeight;
+            }
+        }
+
+        function setBusy(isBusy, label) {
+            state.busy = isBusy;
+            document.querySelectorAll('button').forEach(b => {
+                if (b.closest('dialog')) return;
+                b.disabled = isBusy;
+            });
+            if (isBusy && label) setStatus('⏳ ' + label, 'busy');
+        }
+
+        async function api(url, method = 'GET', body = null) {
+            const opts = { method, headers: {} };
+            if (body !== null) {
+                opts.headers['Content-Type'] = 'application/json';
+                opts.body = JSON.stringify(body);
+            }
+            const res = await fetch(url, opts);
+            const data = await res.json().catch(() => ({ ok: false, error: 'Respuesta inválida' }));
+            return { status: res.status, data };
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+            document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tabName));
+        }
+
+        function askConfirm(title, message) {
+            return new Promise((resolve) => {
+                const dlg = $('confirm-dialog');
+                $('confirm-title').textContent = title;
+                $('confirm-msg').textContent = message;
+                const onClose = () => {
+                    const accepted = dlg.returnValue === 'confirm';
+                    dlg.returnValue = '';
+                    dlg.removeEventListener('close', onClose);
+                    resolve(accepted);
+                };
+                dlg.addEventListener('close', onClose);
+                dlg.showModal();
+            });
+        }
+
+        async function loadState(preserveBrowse = false) {
+            const { data } = await api('/api/state');
+            if (!data.ok) {
+                setStatus('❌ No se pudo cargar el estado.', 'err', data.error || '');
+                return;
+            }
+            state.config = data.config;
+            state.sourceRootDirs = data.sourceRootDirs || [];
+            state.localFolders = data.localFolders || [];
+            state.whatsappOnline = Boolean(data.whatsappOnline);
+            state.bannersCount = data.bannersCount || 0;
+
+            // WhatsApp pill
+            $('wa-dot').classList.toggle('on', state.whatsappOnline);
+            $('wa-status-text').textContent = state.whatsappOnline ? 'WhatsApp Conectado' : 'Robot WhatsApp desconectado';
+            $('banners-badge').textContent = `${state.bannersCount} banner(s) en carrusel`;
+
+            renderDeleteTab();
+            renderWhatsAppTab();
+            renderConfigTab();
+
+            if (!preserveBrowse) {
+                const startPath = (state.config.defaultYear && state.sourceRootDirs.includes(state.config.defaultYear))
+                    ? state.config.sourceRoot + '\\' + state.config.defaultYear
+                    : state.config.sourceRoot;
+                await browseSource(startPath);
+            }
+        }
+
+        // ================= SYNC TAB =================
+        async function browseSource(targetPath) {
+            const { data } = await api('/api/browse-source?path=' + encodeURIComponent(targetPath));
+            if (!data.ok) return;
+            state.browseData = data;
+            state.syncSelectedDays = new Set();
+
+            $('sync-source-path').textContent = data.path;
+            $('sync-dest-input').value = data.suggestedDest || '';
+            $('sync-dest-meta').textContent = data.detectedYear ? `Año ${data.detectedYear} · ${data.detectedMonth}` : '';
+
+            // Presets destino (2027/Enero vs Enero)
+            const presets = $('sync-dest-presets');
+            presets.innerHTML = '';
+            const opts = [];
+            if (data.suggestedDest) opts.push({ label: 'Por año: ' + data.suggestedDest, val: data.suggestedDest });
+            if (data.altDestFlat && data.altDestFlat !== data.suggestedDest) {
+                opts.push({ label: 'Directo: ' + data.altDestFlat, val: data.altDestFlat });
+            }
+            opts.forEach(o => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'btn btn-sm';
+                b.textContent = o.label;
+                b.onclick = () => { $('sync-dest-input').value = o.val; };
+                presets.appendChild(b);
+            });
+
+            // Subcarpetas clicables
+            const subWrap = $('sync-subdirs-wrap');
+            subWrap.innerHTML = '';
+            if (data.subdirs && data.subdirs.length > 0) {
+                const grid = document.createElement('div');
+                grid.className = 'folder-grid';
+                data.subdirs.forEach(name => {
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = 'folder-card';
+                    const isYear = /^20\d{2}$/.test(name);
+                    card.innerHTML = `<span class="folder-name">${isYear ? '📅' : '📁'} ${name}</span><span class="folder-meta">Clic para abrir</span>`;
+                    card.onclick = () => {
+                        const sep = data.path.endsWith('\\') ? '' : '\\';
+                        browseSource(data.path + sep + name);
+                    };
+                    grid.appendChild(card);
+                });
+                subWrap.appendChild(grid);
+            } else if (!data.exists) {
+                subWrap.innerHTML = `<div class="empty-hint">Esta carpeta no existe en disco. Usa "Examinar en Windows..." para elegir otra.</div>`;
+            }
+
+            // Días / videos sueltos
+            const daysWrap = $('sync-days-wrap');
+            daysWrap.className = '';
+            daysWrap.innerHTML = '';
+            if (data.days && data.days.length > 0) {
+                const grid = document.createElement('div');
+                grid.className = 'day-grid';
+                data.days.forEach(d => {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'day-chip';
+                    chip.dataset.day = String(d.day);
+                    chip.innerHTML = `<span>Día ${d.day}</span><small>${d.videoCount} video(s)</small>`;
+                    chip.onclick = () => {
+                        if (state.syncSelectedDays.has(d.day)) {
+                            state.syncSelectedDays.delete(d.day);
+                            chip.classList.remove('active');
+                        } else {
+                            state.syncSelectedDays.add(d.day);
+                            chip.classList.add('active');
+                        }
+                        updateSyncButtonText();
+                    };
+                    grid.appendChild(chip);
+                });
+                daysWrap.appendChild(grid);
+            } else if (data.looseVideos && data.looseVideos.length > 0) {
+                daysWrap.className = 'empty-hint';
+                daysWrap.textContent = `🎬 Se encontraron ${data.looseVideos.length} video(s) suelto(s) listos para sincronizar (${data.sizeMb} MB).`;
+            } else {
+                daysWrap.className = 'empty-hint';
+                daysWrap.textContent = 'Entra a una subcarpeta de mes (ej. Enero, Febrero, Diciembre) para ver los días disponibles.';
+            }
+            updateSyncButtonText();
+        }
+
+        function refreshSyncDayChips() {
+            document.querySelectorAll('#sync-days-wrap .day-chip').forEach(ch => {
+                ch.classList.toggle('active', state.syncSelectedDays.has(Number(ch.dataset.day)));
+            });
+            updateSyncButtonText();
+        }
+
+        function updateSyncButtonText() {
+            const btn = $('btn-run-sync');
+            const n = state.syncSelectedDays.size;
+            if (n > 0) {
+                btn.textContent = `⚡ Sincronizar ${n} día(s) seleccionado(s)`;
+            } else if (state.browseData && ((state.browseData.days && state.browseData.days.length > 0) || (state.browseData.looseVideos && state.browseData.looseVideos.length > 0))) {
+                btn.textContent = '⚡ Sincronizar TODA la carpeta';
+            } else {
+                btn.textContent = '⚡ Sincronizar Estrenos';
+            }
+        }
+
+        // ================= DELETE TAB =================
+        function renderDeleteTab() {
+            const wrap = $('del-folders-wrap');
+            wrap.innerHTML = '';
+            if (state.localFolders.length === 0) {
+                wrap.innerHTML = `<div class="empty-hint" style="grid-column:1/-1;">No hay carpetas con videos en videos\.</div>`;
+                $('del-days-wrap').className = 'empty-hint';
+                $('del-days-wrap').textContent = 'No hay videos para eliminar.';
+                return;
+            }
+            if (!state.delSelectedFolder || !state.localFolders.some(f => f.folder === state.delSelectedFolder)) {
+                state.delSelectedFolder = state.localFolders[0].folder;
+                state.delSelectedDays = new Set();
+            }
+            state.localFolders.forEach(f => {
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'folder-card' + (f.folder === state.delSelectedFolder ? ' selected-red' : '');
+                card.innerHTML = `
+                    <span class="folder-name">📁 ${f.folder.replace(/\//g, '\\')}</span>
+                    <span class="folder-meta">${f.daysCount} día(s) · ${f.videoCount} video(s) · ${f.sizeMb} MB</span>
+                `;
+                card.onclick = () => {
+                    state.delSelectedFolder = f.folder;
+                    state.delSelectedDays = new Set();
+                    renderDeleteTab();
+                };
+                wrap.appendChild(card);
+            });
+            renderDeleteDays();
+        }
+
+        function renderDeleteDays() {
+            const cur = state.localFolders.find(f => f.folder === state.delSelectedFolder);
+            const wrap = $('del-days-wrap');
+            wrap.innerHTML = '';
+            if (!cur || cur.days.length === 0) {
+                wrap.className = 'empty-hint';
+                wrap.textContent = cur && cur.looseCount > 0
+                    ? `Esta carpeta tiene ${cur.looseCount} video(s) suelto(s). Usa "Eliminar carpeta completa" para borrarlos.`
+                    : 'Selecciona una carpeta arriba.';
+                return;
+            }
+            wrap.className = '';
+            const grid = document.createElement('div');
+            grid.className = 'day-grid';
+            cur.days.forEach(d => {
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'day-chip' + (state.delSelectedDays.has(d.day) ? ' active-red' : '');
+                chip.dataset.day = String(d.day);
+                chip.innerHTML = `<span>Día ${d.day}</span><small>${d.videoCount} vid · ${d.sizeMb} MB</small>`;
+                chip.onclick = () => {
+                    if (state.delSelectedDays.has(d.day)) state.delSelectedDays.delete(d.day);
+                    else state.delSelectedDays.add(d.day);
+                    chip.classList.toggle('active-red', state.delSelectedDays.has(d.day));
+                };
+                grid.appendChild(chip);
+            });
+            wrap.appendChild(grid);
+        }
+
+        // ================= WHATSAPP TAB =================
+        function renderWhatsAppTab() {
+            const wrap = $('wa-folders-wrap');
+            wrap.innerHTML = '';
+            if (state.localFolders.length === 0) {
+                wrap.innerHTML = `<div class="empty-hint" style="grid-column:1/-1;">Primero sincroniza una carpeta para publicarla en WhatsApp.</div>`;
+                $('wa-mode-detail').innerHTML = '';
+                return;
+            }
+            if (!state.waSelectedFolder || !state.localFolders.some(f => f.folder === state.waSelectedFolder)) {
+                state.waSelectedFolder = state.localFolders[0].folder;
+            }
+            state.localFolders.forEach(f => {
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'folder-card' + (f.folder === state.waSelectedFolder ? ' selected-wa' : '');
+                card.innerHTML = `
+                    <span class="folder-name">📁 ${f.folder.replace(/\//g, '\\')}</span>
+                    <span class="folder-meta">${f.daysCount} día(s) · ${f.videoCount} video(s)</span>
+                `;
+                card.onclick = () => {
+                    state.waSelectedFolder = f.folder;
+                    state.waDay = null;
+                    renderWhatsAppTab();
+                };
+                wrap.appendChild(card);
+            });
+            renderWhatsAppModeDetail();
+        }
+
+        function renderWhatsAppModeDetail() {
+            const detail = $('wa-mode-detail');
+            const cur = state.localFolders.find(f => f.folder === state.waSelectedFolder);
+            const days = cur ? cur.days.map(d => d.day) : [];
+            detail.innerHTML = '';
+
+            if (state.waMode === 'all') {
+                detail.innerHTML = `<div class="empty-hint">Se enviarán TODOS los videos de <strong>videos\\${(state.waSelectedFolder || '').replace(/\//g, '\\')}</strong> ordenados de mayor a menor día.</div>`;
+            } else if (state.waMode === 'day') {
+                if (days.length === 0) {
+                    detail.innerHTML = `<div class="empty-hint">Esta carpeta no tiene subcarpetas por día.</div>`;
+                    return;
+                }
+                if (!state.waDay || !days.includes(state.waDay)) state.waDay = days[0];
+                const grid = document.createElement('div');
+                grid.className = 'day-grid';
+                cur.days.forEach(d => {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'day-chip' + (state.waDay === d.day ? ' active-wa' : '');
+                    chip.innerHTML = `<span>Día ${d.day}</span><small>${d.videoCount} video(s)</small>`;
+                    chip.onclick = () => { state.waDay = d.day; renderWhatsAppModeDetail(); };
+                    grid.appendChild(chip);
+                });
+                detail.appendChild(grid);
+            } else if (state.waMode === 'range') {
+                if (days.length === 0) {
+                    detail.innerHTML = `<div class="empty-hint">Esta carpeta no tiene subcarpetas por día.</div>`;
+                    return;
+                }
+                const asc = days.slice().sort((a, b) => a - b);
+                if (!state.waFromDay || !asc.includes(state.waFromDay)) state.waFromDay = asc[0];
+                if (!state.waToDay || !asc.includes(state.waToDay)) state.waToDay = asc[asc.length - 1];
+                const row = document.createElement('div');
+                row.className = 'row';
+                const optsHtml = asc.map(d => `<option value="${d}">Día ${d}</option>`).join('');
+                row.innerHTML = `
+                    <label>Desde: <select id="wa-from-sel">${optsHtml}</select></label>
+                    <label>Hasta: <select id="wa-to-sel">${optsHtml}</select></label>
+                `;
+                detail.appendChild(row);
+                $('wa-from-sel').value = String(state.waFromDay);
+                $('wa-to-sel').value = String(state.waToDay);
+                $('wa-from-sel').onchange = (e) => { state.waFromDay = Number(e.target.value); };
+                $('wa-to-sel').onchange = (e) => { state.waToDay = Number(e.target.value); };
+            } else if (state.waMode === 'count') {
+                const row = document.createElement('div');
+                row.className = 'row';
+                [
+                    { n: 1, label: '1 (Prueba)' },
+                    { n: 5, label: 'Últimos 5' },
+                    { n: 10, label: 'Últimos 10' },
+                    { n: 15, label: 'Últimos 15' }
+                ].forEach(p => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'btn btn-sm' + (state.waCount === p.n ? ' btn-wa' : '');
+                    b.textContent = p.label;
+                    b.onclick = () => { state.waCount = p.n; renderWhatsAppModeDetail(); };
+                    row.appendChild(b);
+                });
+                const inp = document.createElement('input');
+                inp.type = 'number';
+                inp.min = '1';
+                inp.value = String(state.waCount);
+                inp.style.width = '95px';
+                inp.onchange = () => { state.waCount = Math.max(1, Number(inp.value) || 1); };
+                row.appendChild(inp);
+                detail.appendChild(row);
+            }
+        }
+
+        // ================= CONFIG TAB =================
+        function renderConfigTab() {
+            if (!state.config) return;
+            $('cfg-source-text').textContent = state.config.sourceRoot;
+            $('cfg-videos-text').textContent = state.config.videosRoot;
+            const yWrap = $('cfg-years-wrap');
+            yWrap.innerHTML = '';
+            const dirs = state.sourceRootDirs.length > 0 ? state.sourceRootDirs : ['2027', '2026'];
+            dirs.forEach(d => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'btn btn-sm' + (d === state.config.defaultYear ? ' btn-primary' : '');
+                b.textContent = '📁 ' + d;
+                b.onclick = async () => {
+                    setBusy(true, 'Guardando año por defecto...');
+                    const { data } = await api('/api/config', 'POST', { defaultYear: d });
+                    setBusy(false);
+                    if (data.ok) {
+                        setStatus(`✅ Año por defecto actualizado a ${d}.`, 'ok');
+                        await loadState(false);
+                    }
+                };
+                yWrap.appendChild(b);
+            });
+        }
+
+        // ================= WIRE EVENTS =================
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        $('btn-refresh-all').onclick = () => loadState(true).then(() => {
+            if (state.browseData) browseSource(state.browseData.path);
+            setStatus('✅ Información actualizada.', 'ok');
+        });
+
+        $('btn-open-videos').onclick = () => api('/api/open-folder', 'POST', { target: 'videos' });
+
+        $('btn-sync-up').onclick = () => {
+            if (state.browseData && state.browseData.parentPath) {
+                browseSource(state.browseData.parentPath);
+            }
+        };
+
+        $('btn-sync-pick-win').onclick = async () => {
+            setStatus('📂 Elige la carpeta en la ventana de Windows que se acaba de abrir...', 'busy');
+            const { data } = await api('/api/pick-folder', 'POST', {
+                initialPath: state.browseData ? state.browseData.path : state.config.sourceRoot
+            });
+            if (data.ok && !data.cancelled && data.path) {
+                await browseSource(data.path);
+                setStatus('✅ Carpeta seleccionada: ' + data.path, 'ok');
+            } else {
+                setStatus('ℹ️ Selección cancelada.');
+            }
+        };
+
+        $('btn-sync-all-days').onclick = () => {
+            if (!state.browseData || !state.browseData.days) return;
+            state.syncSelectedDays = new Set(state.browseData.days.map(d => d.day));
+            refreshSyncDayChips();
+        };
+        $('btn-sync-last-3').onclick = () => {
+            if (!state.browseData || !state.browseData.days) return;
+            state.syncSelectedDays = new Set(state.browseData.days.slice(0, 3).map(d => d.day));
+            refreshSyncDayChips();
+        };
+        $('btn-sync-last-7').onclick = () => {
+            if (!state.browseData || !state.browseData.days) return;
+            state.syncSelectedDays = new Set(state.browseData.days.slice(0, 7).map(d => d.day));
+            refreshSyncDayChips();
+        };
+        $('btn-sync-clear-days').onclick = () => {
+            state.syncSelectedDays = new Set();
+            refreshSyncDayChips();
+        };
+
+        $('btn-run-sync').onclick = async () => {
+            if (!state.browseData || !state.browseData.exists) {
+                return setStatus('❌ Selecciona una carpeta origen válida.', 'err');
+            }
+            const destFolder = $('sync-dest-input').value.trim();
+            if (!destFolder) return setStatus('❌ Indica una carpeta destino.', 'err');
+            const hasContent = (state.browseData.days && state.browseData.days.length > 0) || (state.browseData.looseVideos && state.browseData.looseVideos.length > 0);
+            if (!hasContent) {
+                return setStatus('⚠️ Abre una subcarpeta de mes (ej. Enero) que contenga videos o días.', 'err');
+            }
+
+            const daysArr = Array.from(state.syncSelectedDays);
+            const autoPush = $('sync-auto-push').checked;
+            setBusy(true, autoPush ? 'Sincronizando videos y subiendo a GitHub/Render...' : 'Sincronizando videos localmente...');
+            const { data } = await api('/api/sync', 'POST', {
+                sourceDir: state.browseData.path,
+                destFolder,
+                year: state.browseData.detectedYear,
+                month: state.browseData.detectedMonth,
+                days: daysArr,
+                all: daysArr.length === 0,
+                autoPush
+            });
+            setBusy(false);
+            const fullLog = [data.output || '', data.pushOutput ? '\n--- GITHUB / RENDER ---\n' + data.pushOutput : ''].join('').trim();
+            if (data.ok) {
+                setStatus(data.pushed ? '✅ ¡Sincronizado y subido a la web (GitHub/Render)!' : '✅ ¡Sincronización local completada!', 'ok', fullLog);
+                await loadState(true);
+            } else {
+                setStatus('❌ ' + (data.error || 'Ocurrió un error al sincronizar.'), 'err', fullLog);
+            }
+        };
+
+        $('btn-manual-push').onclick = async () => {
+            setBusy(true, 'Subiendo cambios a GitHub y Render...');
+            const { data } = await api('/api/git-push', 'POST', {});
+            setBusy(false);
+            if (data.ok) setStatus('✅ ¡Cambios subidos a GitHub y Render!', 'ok', data.output || '');
+            else setStatus('❌ Error al subir a GitHub.', 'err', data.output || data.error || '');
+        };
+
+        // Delete buttons
+        $('btn-del-all').onclick = () => {
+            const cur = state.localFolders.find(f => f.folder === state.delSelectedFolder);
+            if (!cur) return;
+            state.delSelectedDays = new Set(cur.days.map(d => d.day));
+            renderDeleteDays();
+        };
+        $('btn-del-old').onclick = () => {
+            const cur = state.localFolders.find(f => f.folder === state.delSelectedFolder);
+            if (!cur || cur.days.length === 0) return;
+            const half = Math.max(1, Math.floor(cur.days.length / 2));
+            state.delSelectedDays = new Set(cur.days.slice(-half).map(d => d.day));
+            renderDeleteDays();
+        };
+        $('btn-del-clear').onclick = () => {
+            state.delSelectedDays = new Set();
+            renderDeleteDays();
+        };
+
+        $('btn-del-days').onclick = async () => {
+            if (!state.delSelectedFolder) return;
+            const daysArr = Array.from(state.delSelectedDays);
+            if (daysArr.length === 0) return setStatus('⚠️ Haz clic en al menos un día para eliminar.', 'err');
+            const ok = await askConfirm(
+                'Eliminar días seleccionados',
+                `Se borrarán ${daysArr.length} día(s) (${daysArr.sort((a, b) => a - b).join(', ')}) de videos\\${state.delSelectedFolder.replace(/\//g, '\\')} y se quitarán de banners-month.json.`
+            );
+            if (!ok) return;
+
+            const autoPush = $('del-auto-push').checked;
+            setBusy(true, 'Eliminando días y actualizando banners...');
+            const { data } = await api('/api/delete', 'POST', {
+                folder: state.delSelectedFolder,
+                days: daysArr,
+                deleteFolder: false,
+                autoPush
+            });
+            setBusy(false);
+            const fullLog = [data.output || '', data.pushOutput ? '\n--- GITHUB / RENDER ---\n' + data.pushOutput : ''].join('').trim();
+            if (data.ok) {
+                state.delSelectedDays = new Set();
+                setStatus('✅ Días eliminados correctamente.', 'ok', fullLog);
+                await loadState(true);
+            } else {
+                setStatus('❌ ' + (data.error || 'Error al eliminar.'), 'err', fullLog);
+            }
+        };
+
+        $('btn-del-folder').onclick = async () => {
+            if (!state.delSelectedFolder) return;
+            const ok = await askConfirm(
+                'Eliminar carpeta completa',
+                `¿Seguro que deseas BORRAR TODA la carpeta videos\\${state.delSelectedFolder.replace(/\//g, '\\')} con todos sus videos y banners?`
+            );
+            if (!ok) return;
+
+            const autoPush = $('del-auto-push').checked;
+            setBusy(true, 'Eliminando carpeta completa...');
+            const { data } = await api('/api/delete', 'POST', {
+                folder: state.delSelectedFolder,
+                deleteFolder: true,
+                autoPush
+            });
+            setBusy(false);
+            const fullLog = [data.output || '', data.pushOutput ? '\n--- GITHUB / RENDER ---\n' + data.pushOutput : ''].join('').trim();
+            if (data.ok) {
+                state.delSelectedFolder = null;
+                state.delSelectedDays = new Set();
+                setStatus('✅ Carpeta eliminada por completo.', 'ok', fullLog);
+                await loadState(true);
+            } else {
+                setStatus('❌ ' + (data.error || 'Error al eliminar carpeta.'), 'err', fullLog);
+            }
+        };
+
+        // WhatsApp mode buttons
+        document.querySelectorAll('#wa-modes .folder-card').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.waMode = btn.dataset.mode;
+                document.querySelectorAll('#wa-modes .folder-card').forEach(b => b.classList.toggle('selected-wa', b === btn));
+                renderWhatsAppModeDetail();
+            });
+        });
+
+        $('btn-run-wa').onclick = async () => {
+            if (!state.waSelectedFolder) return setStatus('⚠️ Selecciona una carpeta primero.', 'err');
+            const cur = state.localFolders.find(f => f.folder === state.waSelectedFolder);
+            setBusy(true, 'Enviando solicitud al Robot de WhatsApp...');
+            const { data } = await api('/api/whatsapp', 'POST', {
+                folder: state.waSelectedFolder,
+                month: cur ? cur.month : '',
+                year: cur ? cur.year : '',
+                mode: state.waMode,
+                day: state.waDay,
+                fromDay: state.waFromDay,
+                toDay: state.waToDay,
+                count: state.waCount
+            });
+            setBusy(false);
+            if (data.ok) {
+                setStatus('🎉 ¡Solicitud enviada al Robot de WhatsApp!', 'ok', data.output || '');
+            } else {
+                setStatus('❌ ' + (data.error || 'El robot de WhatsApp no respondió.'), 'err', data.output || '');
+            }
+        };
+
+        // Config buttons (Native Windows Folder Picker!)
+        $('btn-cfg-pick-source').onclick = async () => {
+            setStatus('📂 Elige la carpeta raíz de origen en la ventana de Windows...', 'busy');
+            const { data } = await api('/api/pick-folder', 'POST', { initialPath: state.config.sourceRoot });
+            if (data.ok && !data.cancelled && data.path) {
+                const res = await api('/api/config', 'POST', { sourceRoot: data.path });
+                if (res.data.ok) {
+                    setStatus('✅ Carpeta raíz de origen guardada.', 'ok');
+                    await loadState(false);
+                } else {
+                    setStatus('❌ ' + (res.data.error || 'Error guardando'), 'err');
+                }
+            } else {
+                setStatus('ℹ️ Cambio cancelado.');
+            }
+        };
+
+        $('btn-cfg-pick-videos').onclick = async () => {
+            setStatus('📂 Elige la carpeta destino de videos en la ventana de Windows...', 'busy');
+            const { data } = await api('/api/pick-folder', 'POST', { initialPath: state.config.videosRoot });
+            if (data.ok && !data.cancelled && data.path) {
+                const res = await api('/api/config', 'POST', { videosRoot: data.path });
+                if (res.data.ok) {
+                    setStatus('✅ Carpeta destino guardada.', 'ok');
+                    await loadState(true);
+                } else {
+                    setStatus('❌ ' + (res.data.error || 'Error guardando'), 'err');
+                }
+            } else {
+                setStatus('ℹ️ Cambio cancelado.');
+            }
+        };
+
+        $('btn-cfg-reset').onclick = async () => {
+            setBusy(true, 'Restaurando carpetas originales...');
+            const { data } = await api('/api/config', 'POST', { reset: true });
+            setBusy(false);
+            if (data.ok) {
+                setStatus('✅ Carpetas restauradas a los valores originales (2027).', 'ok');
+                await loadState(false);
+            }
+        };
+
+        // Init
+        if (window.location.hash === '#whatsapp') switchTab('whatsapp');
+        loadState(false);
+    </script>
+</body>
+</html>
