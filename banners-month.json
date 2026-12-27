@@ -174,6 +174,17 @@
   },
   {
     "badge": "Estreno 29 Dic",
+    "title": "The Fable",
+    "desc": "Estreno exclusivo del 29 de Diciembre • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/Diciembre/29/The Fable.mp4",
+    "day": 29,
+    "month": "Diciembre",
+    "monthAbbr": "Dic"
+  },
+  {
+    "badge": "Estreno 29 Dic",
     "title": "Una Nacion En La Red De Las Drogas",
     "desc": "Estreno exclusivo del 29 de Diciembre • Streaming DPC",
     "img": "",
