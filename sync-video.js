@@ -697,10 +697,18 @@ async function run() {
     }
 
     // Fusión segura: reemplaza solo la carpeta/días procesados, preservando otras carpetas activas
+    // y descartando automáticamente enlaces huérfanos cuyo archivo ya no existe en videos/
     const daysSet = new Set(daysToProcess);
     const keptDayBanners = baseBanners.filter(b => {
-        if (!b || !b.btnLink || !String(b.btnLink).replace(/\\/g, '/').replace(/^\.\//, '').startsWith('videos/')) return false;
+        const cleanLink = String((b && b.btnLink) || '').replace(/\\/g, '/').replace(/^\.\//, '');
+        if (!b || !cleanLink.startsWith('videos/')) return false;
         if (b.badge && b.badge.toLowerCase().includes('ruleta')) return false;
+        try {
+            const localFile = resolveInsideRoot(localVideosDir, cleanLink.slice('videos/'.length));
+            if (!fs.existsSync(localFile)) return false;
+        } catch (_) {
+            return false;
+        }
         const sameFolder = bannerMatchesFolder(b, relFolderPosix, currentMonthName);
         if (!sameFolder) return true;
         if (isAll || dayEntries.length === 0) return false;

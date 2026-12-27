@@ -4825,6 +4825,19 @@
                 Elige qué carpetas de días activar para que tu página web cargue rápida y no muestre estrenos futuros antes de tiempo:
             </p>
 
+            <!-- SELECTOR DE CARPETA / MES -->
+            <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px; margin-bottom:1rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                <div>
+                    <label for="sync-banner-folder-select" style="display:block; font-size:0.8rem; font-weight:bold; color:#00d2ff; margin-bottom:2px; text-transform:uppercase;">
+                        📂 Carpeta / Mes a publicar:
+                    </label>
+                    <small style="color:#94a3b8; font-size:0.75rem;">Elige un mes/año específico o combina todas las carpetas</small>
+                </div>
+                <select id="sync-banner-folder-select" onchange="onSyncBannerFolderChange()"
+                    style="padding:6px 10px; border-radius:8px; background:#1e293b; color:white; border:1px solid #475569; font-weight:bold; font-size:0.85rem;">
+                </select>
+            </div>
+
             <!-- SELECTOR DE MODO DE FILTRADO -->
             <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px; margin-bottom:1rem;">
                 <label style="display:block; font-size:0.8rem; font-weight:bold; color:#38bdf8; margin-bottom:6px; text-transform:uppercase;">
@@ -4890,7 +4903,7 @@
                     <span style="font-size:0.8rem; font-weight:bold; color:#cbd5e1; text-transform:uppercase;">
                         👀 Vista previa (<span id="sync-banner-preview-count">0</span> banners a activar):
                     </span>
-                    <small style="color:#f39c12; font-size:0.75rem;">Orden: Mayor a menor día</small>
+                    <small style="color:#f39c12; font-size:0.75rem;">Orden: Más reciente primero (Año → Mes → Día)</small>
                 </div>
                 <div id="sync-banner-preview-list"
                     style="background:#0f172a; border:1px solid #334155; border-radius:8px; max-height:160px; overflow-y:auto; padding:8px; font-size:0.8rem; display:flex; flex-direction:column; gap:4px;">
@@ -10858,13 +10871,61 @@
             }
         };
 
-        window.openSyncBannersModal = function () {
-            const modal = document.getElementById('sync-banners-selector-modal');
-            if (!modal) return;
+        const _SYNC_MONTH_NAMES = [
+            'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+            'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+        ];
 
-            // Extraer días únicos con conteo de videos
+        function _inferAutoBannerFolder(b) {
+            if (!b) return '';
+            if (b.folder) return String(b.folder).replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+            const link = String(b.btnLink || '').replace(/\\/g, '/').replace(/^\.\//, '');
+            if (link.startsWith('videos/')) {
+                const segs = link.slice('videos/'.length).split('/').filter(Boolean);
+                if (segs.length >= 3 && !isNaN(Number(segs[segs.length - 2]))) return segs.slice(0, segs.length - 2).join('/');
+                if (segs.length >= 2) return segs.slice(0, segs.length - 1).join('/');
+            }
+            return b.month ? String(b.month).trim() : '';
+        }
+
+        function _inferAutoBannerYear(b) {
+            if (b && b.year && !isNaN(Number(b.year))) return Number(b.year);
+            const str = `${b && b.folder ? b.folder : ''} ${b && b.btnLink ? b.btnLink : ''}`;
+            const m = str.match(/(?:^|\/)(20\d{2})(?:\/|$)/);
+            return m ? Number(m[1]) : 2026;
+        }
+
+        function _inferAutoBannerMonthOrder(b) {
+            const mName = String((b && b.month) || '').trim().toLowerCase();
+            let idx = _SYNC_MONTH_NAMES.findIndex(n => n.toLowerCase() === mName);
+            if (idx >= 0) return idx;
+            const folder = _inferAutoBannerFolder(b).toLowerCase();
+            idx = _SYNC_MONTH_NAMES.findIndex(n => folder.includes(n.toLowerCase()));
+            return idx >= 0 ? idx : -1;
+        }
+
+        function _sortAutoBannersDesc(arr) {
+            return arr.slice().sort((a, b) => {
+                const yDiff = _inferAutoBannerYear(b) - _inferAutoBannerYear(a);
+                if (yDiff !== 0) return yDiff;
+                const mDiff = _inferAutoBannerMonthOrder(b) - _inferAutoBannerMonthOrder(a);
+                if (mDiff !== 0) return mDiff;
+                const dDiff = (Number(b.day) || 0) - (Number(a.day) || 0);
+                if (dDiff !== 0) return dDiff;
+                return String(a.title || '').localeCompare(String(b.title || ''));
+            });
+        }
+
+        function _populateSyncDaySelect() {
+            const folderSel = document.getElementById('sync-banner-folder-select');
+            const selectedFolder = folderSel ? folderSel.value : 'all';
+            const videoBanners = _loadedAutoBanners.filter(b => b && (b.day || (b.btnLink && String(b.btnLink).startsWith('videos/'))) && (!b.badge || !b.badge.toLowerCase().includes('ruleta')));
+            const scoped = selectedFolder === 'all'
+                ? videoBanners
+                : videoBanners.filter(b => _inferAutoBannerFolder(b) === selectedFolder);
+
             const dayCounts = {};
-            _loadedAutoBanners.forEach(b => {
+            scoped.forEach(b => {
                 if (b.day) {
                     const d = Number(b.day);
                     dayCounts[d] = (dayCounts[d] || 0) + 1;
@@ -10872,22 +10933,108 @@
             });
 
             const availableDays = Object.keys(dayCounts).map(Number).sort((a, b) => b - a);
-
             const daySelect = document.getElementById('sync-banner-day-select');
             if (daySelect) {
                 daySelect.innerHTML = '';
-                availableDays.forEach(d => {
+                availableDays.forEach((d, idx) => {
                     const opt = document.createElement('option');
                     opt.value = d;
                     opt.innerText = `Carpeta / Día ${d} (${dayCounts[d]} videos)`;
-                    // Sugerir por defecto el día 12 si existe, o el primer día <= 12
-                    if (d === 12 || (d <= 12 && !daySelect.value)) {
-                        opt.selected = true;
-                    }
+                    if (idx === 0) opt.selected = true;
                     daySelect.appendChild(opt);
                 });
             }
+        }
 
+        function _computeFilteredAutoBanners() {
+            const modeEl = document.querySelector('input[name="sync-banner-mode"]:checked');
+            const mode = modeEl ? modeEl.value : 'until';
+            const selectedFolder = document.getElementById('sync-banner-folder-select')?.value || 'all';
+            const selectedDay = Number(document.getElementById('sync-banner-day-select')?.value || 31);
+            const limitVal = document.getElementById('sync-banner-limit-select')?.value || '10';
+
+            const specialBanners = _loadedAutoBanners.filter(b => b && (!b.day && !(b.btnLink && String(b.btnLink).startsWith('videos/'))) || (b && b.badge && b.badge.toLowerCase().includes('ruleta')));
+            let videoBanners = _loadedAutoBanners.filter(b => b && !specialBanners.includes(b));
+
+            if (selectedFolder !== 'all') {
+                videoBanners = videoBanners.filter(b => _inferAutoBannerFolder(b) === selectedFolder);
+            }
+
+            let filteredVideos = [];
+            if (mode === 'until') {
+                filteredVideos = videoBanners.filter(b => !b.day || Number(b.day) <= selectedDay);
+            } else if (mode === 'only') {
+                filteredVideos = videoBanners.filter(b => Number(b.day) === selectedDay);
+            } else if (mode === 'range') {
+                const fromD = Number(document.getElementById('sync-banner-range-from')?.value || 1);
+                const toD = Number(document.getElementById('sync-banner-range-to')?.value || 31);
+                const min = Math.min(fromD, toD);
+                const max = Math.max(fromD, toD);
+                filteredVideos = videoBanners.filter(b => Number(b.day) >= min && Number(b.day) <= max);
+            } else {
+                filteredVideos = videoBanners;
+            }
+
+            // Deduplicar por btnLink y ordenar Año > Mes > Día > Título
+            const seenLinks = new Set();
+            const deduped = filteredVideos.filter(b => {
+                const k = String(b.btnLink || '').toLowerCase();
+                if (!k) return true;
+                if (seenLinks.has(k)) return false;
+                seenLinks.add(k);
+                return true;
+            });
+            const sortedVideos = _sortAutoBannersDesc(deduped);
+
+            let slicedVideos = sortedVideos;
+            if (limitVal !== 'all' && !isNaN(Number(limitVal)) && Number(limitVal) > 0) {
+                slicedVideos = sortedVideos.slice(0, Number(limitVal));
+            }
+            return { mode, finalList: [...specialBanners, ...slicedVideos] };
+        }
+
+        window.onSyncBannerFolderChange = function () {
+            _populateSyncDaySelect();
+            updateSyncBannersPreview();
+        };
+
+        window.openSyncBannersModal = function () {
+            const modal = document.getElementById('sync-banners-selector-modal');
+            if (!modal) return;
+
+            // Extraer carpetas únicas con conteo de videos, ordenadas de más reciente (2027) a más antigua (2026)
+            const folderMap = new Map();
+            _loadedAutoBanners.forEach(b => {
+                if (!b || (b.badge && b.badge.toLowerCase().includes('ruleta'))) return;
+                if (!b.day && !(b.btnLink && String(b.btnLink).startsWith('videos/'))) return;
+                const f = _inferAutoBannerFolder(b) || 'General';
+                const prev = folderMap.get(f) || { folder: f, count: 0, year: _inferAutoBannerYear(b), mOrder: _inferAutoBannerMonthOrder(b) };
+                prev.count++;
+                folderMap.set(f, prev);
+            });
+
+            const foldersSorted = Array.from(folderMap.values()).sort((a, b) =>
+                (b.year - a.year) || (b.mOrder - a.mOrder) || a.folder.localeCompare(b.folder)
+            );
+
+            const folderSelect = document.getElementById('sync-banner-folder-select');
+            if (folderSelect) {
+                folderSelect.innerHTML = '';
+                const allOpt = document.createElement('option');
+                allOpt.value = 'all';
+                const totalVideos = foldersSorted.reduce((s, f) => s + f.count, 0);
+                allOpt.innerText = `Todas las carpetas (${totalVideos} videos · 2027 → 2026)`;
+                folderSelect.appendChild(allOpt);
+
+                foldersSorted.forEach(f => {
+                    const opt = document.createElement('option');
+                    opt.value = f.folder;
+                    opt.innerText = `videos/${f.folder} (${f.count} videos)`;
+                    folderSelect.appendChild(opt);
+                });
+            }
+
+            _populateSyncDaySelect();
             modal.style.display = 'flex';
             updateSyncBannersPreview();
         };
@@ -10898,65 +11045,33 @@
         };
 
         window.updateSyncBannersPreview = function () {
-            const modeEl = document.querySelector('input[name="sync-banner-mode"]:checked');
-            const mode = modeEl ? modeEl.value : 'until';
-            const selectedDay = Number(document.getElementById('sync-banner-day-select')?.value || 12);
-            const limitVal = document.getElementById('sync-banner-limit-select')?.value || '10';
+            const { mode, finalList } = _computeFilteredAutoBanners();
 
             const singleControl = document.getElementById('sync-banner-control-single');
             const rangeControl = document.getElementById('sync-banner-control-range');
             if (singleControl) singleControl.style.display = (mode === 'until' || mode === 'only') ? 'flex' : 'none';
             if (rangeControl) rangeControl.style.display = (mode === 'range') ? 'flex' : 'none';
 
-            // Separar especiales y videos
-            const specialBanners = _loadedAutoBanners.filter(b => !b.day || (b.badge && b.badge.toLowerCase().includes('ruleta')));
-            const videoBanners = _loadedAutoBanners.filter(b => b.day && (!b.badge || !b.badge.toLowerCase().includes('ruleta')));
-
-            let filteredVideos = [];
-            if (mode === 'until') {
-                filteredVideos = videoBanners.filter(b => Number(b.day) <= selectedDay);
-            } else if (mode === 'only') {
-                filteredVideos = videoBanners.filter(b => Number(b.day) === selectedDay);
-            } else if (mode === 'range') {
-                const fromD = Number(document.getElementById('sync-banner-range-from')?.value || 1);
-                const toD = Number(document.getElementById('sync-banner-range-to')?.value || 12);
-                const min = Math.min(fromD, toD);
-                const max = Math.max(fromD, toD);
-                filteredVideos = videoBanners.filter(b => Number(b.day) >= min && Number(b.day) <= max);
-            } else {
-                filteredVideos = videoBanners;
-            }
-
-            // Ordenar de mayor a menor día
-            filteredVideos.sort((a, b) => (Number(b.day) || 0) - (Number(a.day) || 0));
-
-            // Aplicar límite si corresponde
-            let slicedVideos = filteredVideos;
-            if (limitVal !== 'all' && !isNaN(Number(limitVal)) && Number(limitVal) > 0) {
-                slicedVideos = filteredVideos.slice(0, Number(limitVal));
-            }
-
-            const finalPreview = [...specialBanners, ...slicedVideos];
-
             const countEl = document.getElementById('sync-banner-preview-count');
-            if (countEl) countEl.innerText = finalPreview.length;
+            if (countEl) countEl.innerText = finalList.length;
 
             const previewList = document.getElementById('sync-banner-preview-list');
             if (previewList) {
                 previewList.innerHTML = '';
-                if (finalPreview.length === 0) {
+                if (finalList.length === 0) {
                     previewList.innerHTML = `<span style="color:#777; text-align:center; padding:10px;">No hay estrenos que coincidan con este filtro.</span>`;
                 } else {
-                    finalPreview.forEach((b, idx) => {
+                    finalList.forEach((b, idx) => {
                         const item = document.createElement('div');
-                        item.style = 'display:flex; justify-content:space-between; align-items:center; padding:3px 6px; border-bottom:1px solid rgba(255,255,255,0.05);';
-                        const isSpecial = !b.day;
-                        const badgeColor = isSpecial ? '#ffb703' : '#38bdf8';
+                        item.style = 'display:flex; justify-content:space-between; align-items:center; padding:3px 6px; border-bottom:1px solid rgba(255,255,255,0.05); gap:8px;';
+                        const isSpecial = (!b.day && !(b.btnLink && String(b.btnLink).startsWith('videos/'))) || (b.badge && b.badge.toLowerCase().includes('ruleta'));
+                        const folderTag = _inferAutoBannerFolder(b);
+                        const rightLabel = isSpecial ? 'Fijo' : (folderTag ? `${folderTag} · Día ${b.day || 0}` : `Carpeta ${b.day}`);
                         item.innerHTML = `
                             <span style="color:${isSpecial ? '#ffb703' : '#f1f5f9'}; font-weight:${isSpecial ? 'bold' : 'normal'};">
                                 ${idx + 1}. [${b.badge || 'Banner'}] ${b.title}
                             </span>
-                            <small style="color:#94a3b8; font-size:0.7rem;">${b.day ? 'Carpeta ' + b.day : 'Fijo'}</small>
+                            <small style="color:#94a3b8; font-size:0.7rem; white-space:nowrap;">${rightLabel}</small>
                         `;
                         previewList.appendChild(item);
                     });
@@ -10965,37 +11080,7 @@
         };
 
         window.applySyncBannersToFirebase = async function () {
-            const modeEl = document.querySelector('input[name="sync-banner-mode"]:checked');
-            const mode = modeEl ? modeEl.value : 'until';
-            const selectedDay = Number(document.getElementById('sync-banner-day-select')?.value || 12);
-            const limitVal = document.getElementById('sync-banner-limit-select')?.value || '10';
-
-            const specialBanners = _loadedAutoBanners.filter(b => !b.day || (b.badge && b.badge.toLowerCase().includes('ruleta')));
-            const videoBanners = _loadedAutoBanners.filter(b => b.day && (!b.badge || !b.badge.toLowerCase().includes('ruleta')));
-
-            let filteredVideos = [];
-            if (mode === 'until') {
-                filteredVideos = videoBanners.filter(b => Number(b.day) <= selectedDay);
-            } else if (mode === 'only') {
-                filteredVideos = videoBanners.filter(b => Number(b.day) === selectedDay);
-            } else if (mode === 'range') {
-                const fromD = Number(document.getElementById('sync-banner-range-from')?.value || 1);
-                const toD = Number(document.getElementById('sync-banner-range-to')?.value || 12);
-                const min = Math.min(fromD, toD);
-                const max = Math.max(fromD, toD);
-                filteredVideos = videoBanners.filter(b => Number(b.day) >= min && Number(b.day) <= max);
-            } else {
-                filteredVideos = videoBanners;
-            }
-
-            filteredVideos.sort((a, b) => (Number(b.day) || 0) - (Number(a.day) || 0));
-
-            let slicedVideos = filteredVideos;
-            if (limitVal !== 'all' && !isNaN(Number(limitVal)) && Number(limitVal) > 0) {
-                slicedVideos = filteredVideos.slice(0, Number(limitVal));
-            }
-
-            const finalBanners = [...specialBanners, ...slicedVideos];
+            const { finalList: finalBanners } = _computeFilteredAutoBanners();
             if (finalBanners.length === 0) {
                 return alert('⚠️ No hay banners seleccionados para guardar.');
             }
@@ -11003,7 +11088,7 @@
             try {
                 storeConfig.mainBanners = finalBanners;
                 await db.ref('storeConfig/mainBanners').set(finalBanners);
-                alert(`🎉 ¡Éxito! Se actualizaron ${finalBanners.length} banners en el carrusel.\n\nLos clientes ya verán los estrenos en orden descendente.`);
+                alert(`🎉 ¡Éxito! Se actualizaron ${finalBanners.length} banners en el carrusel.\n\nLos clientes ya verán los estrenos ordenados del más reciente al más antiguo.`);
                 closeSyncBannersModal();
                 renderBannersList();
             } catch (err) {
