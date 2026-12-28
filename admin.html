@@ -467,6 +467,11 @@
                 <button class="admin-tab" data-tab="vendedores" onclick="switchTab('vendedores', this)">👔 Vendedores</button>
                 <button class="admin-tab" data-tab="clientes" onclick="switchTab('clientes', this)">👥 Clientes</button>
                 <button class="admin-tab" data-tab="ventas" onclick="switchTab('ventas', this)">📈 Ventas</button>
+                <button class="admin-tab" id="tab-btn-vencidos-dia" data-tab="vencidos-dia"
+                    onclick="switchTab('vencidos-dia', this); if (typeof renderVencidosDelDia === 'function') renderVencidosDelDia();"
+                    style="border: 1px solid rgba(255, 159, 67, 0.55); background: rgba(255, 159, 67, 0.1);">
+                    ⏰ Vencidos del día <span id="badge-vencidos-dia" style="display:none; margin-left:4px; background:#ef4444; color:#fff; font-size:0.72rem; font-weight:800; padding:1px 7px; border-radius:999px;">0</span>
+                </button>
             </div>
             <div class="admin-tabs-row">
                 <button class="admin-tab" data-tab="historial" onclick="switchTab('historial', this); renderGlobalHistory();"
@@ -1104,6 +1109,53 @@
                     </div>
                 </div>
                 <div id="admin-list-sellers-stats" class="admin-list"></div>
+            </div>
+        </div>
+
+        <!-- TAB VENCIDOS DEL DÍA (Clientes Admin + Clientes de Vendedores) -->
+        <div id="tab-vencidos-dia" class="tab-content">
+            <div class="admin-form">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem; flex-wrap:wrap; gap:1rem;">
+                    <div>
+                        <h3 style="margin-bottom:0; display:flex; align-items:center; gap:8px; color:#fbbf24;">
+                            <i class="fa-solid fa-bell" style="color:#ff9f43;"></i>
+                            Vencidos del Día
+                            <span id="vencidos-dia-date-label" style="font-size:0.82rem; font-weight:600; color:#94a3b8; background:rgba(255,255,255,0.06); padding:3px 10px; border-radius:999px;"></span>
+                        </h3>
+                        <p style="font-size:0.85rem; color:#a0a0a0; margin-top:0.35rem;">
+                            Todas las pantallas que vencen en el día seleccionado (Clientes Directos del Admin y Clientes de Vendedores) listas para enviar sus notificaciones de renovación por WhatsApp.
+                        </p>
+                    </div>
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                        <button type="button" class="save-btn" onclick="setVencidosDiaOffset(-1)" style="margin:0; width:auto; padding:7px 12px; font-size:0.82rem; background:rgba(148,163,184,0.14); border:1px solid rgba(148,163,184,0.35); color:#e2e8f0;">Ayer</button>
+                        <button type="button" class="save-btn" onclick="setVencidosDiaOffset(0)" style="margin:0; width:auto; padding:7px 12px; font-size:0.82rem; background:rgba(245,158,11,0.2); border:1px solid rgba(245,158,11,0.5); color:#fde68a;">📅 Hoy</button>
+                        <button type="button" class="save-btn" onclick="setVencidosDiaOffset(1)" style="margin:0; width:auto; padding:7px 12px; font-size:0.82rem; background:rgba(56,189,248,0.16); border:1px solid rgba(56,189,248,0.4); color:#7dd3fc;">Mañana</button>
+                        <input type="date" id="filter-vencidos-dia-fecha" onchange="renderVencidosDelDia()"
+                            style="background:#0f172a; color:#fff; border:1px solid rgba(255,255,255,0.18); border-radius:8px; padding:6px 10px; font-size:0.84rem; font-weight:600;">
+                        <button type="button" class="save-btn" onclick="renderVencidosDelDia(true)"
+                            style="margin:0; width:auto; padding:7px 12px; font-size:0.82rem; background:rgba(46,204,113,0.16); border:1px solid rgba(46,204,113,0.45); color:#4ade80;">
+                            <i class="fa-solid fa-arrows-rotate"></i> Actualizar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Resumen + Buscador + Filtro por tipo -->
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:1rem;">
+                    <input type="text" id="search-vencidos-dia"
+                        placeholder="🔍 Buscar cliente, celular, vendedor, plataforma o correo..."
+                        class="input-modern"
+                        style="margin-bottom:0; flex:1; min-width:260px;"
+                        oninput="renderVencidosDelDia()">
+                    <select id="filter-vencidos-dia-tipo" onchange="renderVencidosDelDia()"
+                        style="background:#0f172a; color:#fff; border:1px solid rgba(255,255,255,0.18); border-radius:10px; padding:10px 12px; font-size:0.86rem; font-weight:600;">
+                        <option value="all">👥 Todos (Admin + Vendedores)</option>
+                        <option value="admin">👤 Solo Clientes del Admin</option>
+                        <option value="seller">👔 Solo Clientes de Vendedores</option>
+                    </select>
+                </div>
+
+                <div id="vencidos-dia-summary" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:1.1rem;"></div>
+                <div id="vencidos-dia-content"></div>
             </div>
         </div>
 
@@ -7499,6 +7551,10 @@
                     if (window.renderDatabaseTab && document.getElementById('tab-basedatos')?.classList.contains('active') && _dbDirtyPhones.size === 0) {
                         renderDatabaseTab();
                     }
+                    if (typeof window.updateVencidosDelDiaBadge === 'function') window.updateVencidosDelDiaBadge();
+                    if (typeof window.renderVencidosDelDia === 'function' && document.getElementById('tab-vencidos-dia')?.classList.contains('active')) {
+                        window.renderVencidosDelDia();
+                    }
                 } else {
                     renderAdminList();
                     if (typeof updatePromoDiscountsToggleUI === 'function') updatePromoDiscountsToggleUI();
@@ -7509,6 +7565,10 @@
                     renderManualClientProducts();
                     renderAllClientsList();
                     renderSellerSalesStats();
+                    if (typeof window.updateVencidosDelDiaBadge === 'function') window.updateVencidosDelDiaBadge();
+                    if (typeof window.renderVencidosDelDia === 'function' && document.getElementById('tab-vencidos-dia')?.classList.contains('active')) {
+                        window.renderVencidosDelDia();
+                    }
                     if (window.renderCodeActivationPermissionsUI) {
                         window.renderCodeActivationPermissionsUI();
                     }
@@ -7738,6 +7798,9 @@
 
             if (tabId === 'marketing' && window.initMarketingPanel) {
                 window.initMarketingPanel();
+            }
+            if (tabId === 'vencidos-dia' && typeof window.renderVencidosDelDia === 'function') {
+                window.renderVencidosDelDia();
             }
         }
 
@@ -15897,10 +15960,15 @@
 
             const encodedMsg = encodeURIComponent(finalMsg);
 
-            // BUSCAR WHATSAPP DEL VENDEDOR
+            // BUSCAR WHATSAPP DEL VENDEDOR (primero sellerStores, fallback storeConfig.sellers)
             try {
                 const snapS = await db.ref(`sellerStores/${sellerName}/whatsapp`).once('value');
-                const sWpp = snapS.val();
+                let sWpp = snapS.val();
+                if (!sWpp && storeConfig && storeConfig.sellers) {
+                    const sellersArr = Array.isArray(storeConfig.sellers) ? storeConfig.sellers : Object.values(storeConfig.sellers || {});
+                    const hitSeller = sellersArr.find(s => s && String(s.name || '').trim().toLowerCase() === String(sellerName || '').trim().toLowerCase());
+                    if (hitSeller && hitSeller.whatsapp) sWpp = hitSeller.whatsapp;
+                }
                 let sellerWa = "";
                 if (sWpp) {
                     sellerWa = sWpp.toString().replace(/\D/g, '');
@@ -15911,6 +15979,379 @@
                 window.openWhatsapp(null, encodedMsg, true);
             }
         }
+
+        // =====================================================
+        // ⏰ PESTAÑA VENCIDOS DEL DÍA (CLIENTES ADMIN + CLIENTES DE VENDEDORES)
+        // =====================================================
+        function _formatDateInputYMD(dateObj) {
+            const d = dateObj instanceof Date ? dateObj : new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function _parseYMDParts(ymdStr) {
+            const m = String(ymdStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (m) return { y: Number(m[1]), m: Number(m[2]) - 1, d: Number(m[3]) };
+            const now = new Date();
+            return { y: now.getFullYear(), m: now.getMonth(), d: now.getDate() };
+        }
+
+        function _getVencidosNotifiedSet(ymdStr) {
+            try {
+                const raw = JSON.parse(localStorage.getItem('dpc_notified_due_' + ymdStr) || '[]');
+                return new Set(Array.isArray(raw) ? raw.map(String) : []);
+            } catch (_) {
+                return new Set();
+            }
+        }
+
+        function _markVencidoNotified(ymdStr, key) {
+            const set = _getVencidosNotifiedSet(ymdStr);
+            set.add(String(key));
+            try { localStorage.setItem('dpc_notified_due_' + ymdStr, JSON.stringify(Array.from(set))); } catch (_) {}
+        }
+
+        function _escVencidoHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function _resolveSellerWaFromConfig(sellerName) {
+            if (!sellerName || !storeConfig || !storeConfig.sellers) return '';
+            const arr = Array.isArray(storeConfig.sellers) ? storeConfig.sellers : Object.values(storeConfig.sellers || {});
+            const hit = arr.find(s => s && String(s.name || '').trim().toLowerCase() === String(sellerName).trim().toLowerCase());
+            return (hit && hit.whatsapp) ? String(hit.whatsapp).replace(/\D/g, '').replace(/^57/, '') : '';
+        }
+
+        function _collectExpiringSalesForDay(targetYmd) {
+            const { y, m, d } = _parseYMDParts(targetYmd);
+            const cMap = window.allClientSalesMap || allClientSalesMap || {};
+            const sMap = window.globalSellerSalesDataStore || globalSellerSalesDataStore || {};
+            const profiles = window.allClientProfiles || allClientProfiles || {};
+
+            const adminItems = [];
+            const sellerItems = [];
+            const seenSigs = new Set();
+
+            const matchesTargetDay = (expVal) => {
+                const ms = Number(expVal || 0);
+                if (!ms || isNaN(ms)) return false;
+                const dt = new Date(ms);
+                return dt.getFullYear() === y && dt.getMonth() === m && dt.getDate() === d;
+            };
+
+            const extractSaleSummary = (sale) => {
+                const rawItems = Array.isArray(sale.items) ? sale.items : Object.values(sale.items || {});
+                const itemNames = [];
+                const emails = [];
+                rawItems.forEach(it => {
+                    if (!it) return;
+                    let nm = String(it.name || '').trim();
+                    if (it.category && String(it.category).startsWith('combos') && nm) {
+                        nm = `🎬 *${nm}* (Combo Prediseñado)`;
+                    }
+                    if (nm) itemNames.push(nm);
+                    const em = it.email || it.correo || (it.specificEmails && it.specificEmails[0] && it.specificEmails[0].email) || '';
+                    if (em && !emails.includes(em)) emails.push(em);
+                });
+                const itemsText = itemNames.length > 0 ? itemNames.join(', ') : (sale.platform || 'Pantallas');
+                const plainItems = itemsText.replace(/\*/g, '').replace(/🎬\s*/g, '');
+                return { itemsText, plainItems, emails: emails.join(' · ') };
+            };
+
+            const isValidSale = (sale) => {
+                if (!sale || typeof sale !== 'object') return false;
+                if (sale.isPaid === false) return false;
+                if (sale.deleted === true || String(sale.status || '').toLowerCase() === 'cancelled') return false;
+                return matchesTargetDay(sale.expirationDate);
+            };
+
+            // 1. Procesar primero ventas de vendedores (globalSellerSalesDataStore)
+            Object.keys(sMap).forEach(sellerKey => {
+                if (!sellerKey || sellerKey === 'Página Web Oficial' || sellerKey.toLowerCase().includes('oficial') || sellerKey.toLowerCase() === 'admin') return;
+                const salesObj = sMap[sellerKey] || {};
+                Object.keys(salesObj).forEach(saleId => {
+                    const sale = salesObj[saleId];
+                    if (!isValidSale(sale)) return;
+                    const cleanPhone = String(sale.clientPhone || '').replace(/\D/g, '').replace(/^57/, '');
+                    const { itemsText, plainItems, emails } = extractSaleSummary(sale);
+                    const sig = `${sale.id || saleId}_${cleanPhone}_${targetYmd}`;
+                    const altSig = `${Number(sale.date || 0)}_${cleanPhone}_${plainItems.toLowerCase()}`;
+                    if (seenSigs.has(sig) || seenSigs.has(altSig)) return;
+                    seenSigs.add(sig);
+                    seenSigs.add(altSig);
+
+                    const rawName = (typeof safeDecode === 'function') ? safeDecode(sale.clientName || '') : (sale.clientName || '');
+                    const clientName = rawName.trim() || (cleanPhone ? `Cliente (${cleanPhone.slice(-4)})` : 'Cliente');
+                    const sellerName = String(sale.sellerName || sale.seller || sellerKey).trim();
+                    const total = Number(sale.total || sale.price || 0);
+                    sellerItems.push({
+                        key: `seller_${sellerName}_${saleId}`,
+                        type: 'seller',
+                        saleId,
+                        sellerName,
+                        sellerPhone: _resolveSellerWaFromConfig(sellerName),
+                        clientName,
+                        clientPhone: cleanPhone,
+                        itemsText,
+                        plainItems,
+                        emails,
+                        total,
+                        expirationDate: Number(sale.expirationDate)
+                    });
+                });
+            });
+
+            // 2. Procesar ventas de clientSales (separando directos del Admin de posibles espejos de vendedores)
+            Object.keys(cMap).forEach(phoneKey => {
+                const salesObj = cMap[phoneKey] || {};
+                Object.keys(salesObj).forEach(saleId => {
+                    const sale = salesObj[saleId];
+                    if (!isValidSale(sale)) return;
+                    const cleanPhone = String(sale.clientPhone || phoneKey || '').replace(/\D/g, '').replace(/^57/, '');
+                    const { itemsText, plainItems, emails } = extractSaleSummary(sale);
+                    const sig = `${sale.id || saleId}_${cleanPhone}_${targetYmd}`;
+                    const altSig = `${Number(sale.date || 0)}_${cleanPhone}_${plainItems.toLowerCase()}`;
+                    if (seenSigs.has(sig) || seenSigs.has(altSig)) return;
+                    seenSigs.add(sig);
+                    seenSigs.add(altSig);
+
+                    let rawName = (typeof safeDecode === 'function') ? safeDecode(sale.clientName || '') : (sale.clientName || '');
+                    if (!rawName.trim() && profiles[cleanPhone] && profiles[cleanPhone].name) {
+                        rawName = (typeof safeDecode === 'function') ? safeDecode(profiles[cleanPhone].name) : profiles[cleanPhone].name;
+                    }
+                    const clientName = rawName.trim() || (cleanPhone ? `Cliente (${cleanPhone.slice(-4)})` : 'Cliente');
+                    const sName = String(sale.sellerName || sale.seller || '').trim();
+                    const isDirectAdmin = !sName || sName === 'Página Web Oficial' || sName.toLowerCase().includes('admin') || sName.toLowerCase().includes('oficial');
+                    const total = Number(sale.total || sale.price || 0);
+
+                    if (isDirectAdmin) {
+                        adminItems.push({
+                            key: `admin_${cleanPhone}_${saleId}`,
+                            type: 'admin',
+                            saleId,
+                            sellerName: '',
+                            sellerPhone: '',
+                            clientName,
+                            clientPhone: cleanPhone,
+                            itemsText,
+                            plainItems,
+                            emails,
+                            total,
+                            expirationDate: Number(sale.expirationDate)
+                        });
+                    } else {
+                        sellerItems.push({
+                            key: `seller_${sName}_${saleId}`,
+                            type: 'seller',
+                            saleId,
+                            sellerName: sName,
+                            sellerPhone: _resolveSellerWaFromConfig(sName),
+                            clientName,
+                            clientPhone: cleanPhone,
+                            itemsText,
+                            plainItems,
+                            emails,
+                            total,
+                            expirationDate: Number(sale.expirationDate)
+                        });
+                    }
+                });
+            });
+
+            adminItems.sort((a, b) => a.clientName.localeCompare(b.clientName));
+            sellerItems.sort((a, b) => a.sellerName.localeCompare(b.sellerName) || a.clientName.localeCompare(b.clientName));
+            return { adminItems, sellerItems };
+        }
+
+        window.updateVencidosDelDiaBadge = function () {
+            const badge = document.getElementById('badge-vencidos-dia');
+            if (!badge) return;
+            const todayYmd = _formatDateInputYMD(new Date());
+            const { adminItems, sellerItems } = _collectExpiringSalesForDay(todayYmd);
+            const totalToday = adminItems.length + sellerItems.length;
+            badge.textContent = String(totalToday);
+            badge.style.display = totalToday > 0 ? 'inline-block' : 'none';
+        };
+
+        window.setVencidosDiaOffset = function (daysOffset) {
+            const dt = new Date();
+            dt.setDate(dt.getDate() + Number(daysOffset || 0));
+            const input = document.getElementById('filter-vencidos-dia-fecha');
+            if (input) input.value = _formatDateInputYMD(dt);
+            window.renderVencidosDelDia();
+        };
+
+        window.notifyVencidoDelDia = async function (idx, type) {
+            const cache = window._vencidosDiaRendered || { admin: [], seller: [], ymd: _formatDateInputYMD(new Date()) };
+            const list = type === 'seller' ? cache.seller : cache.admin;
+            const item = list && list[idx];
+            if (!item) return;
+
+            _markVencidoNotified(cache.ymd, item.key);
+            if (type === 'seller') {
+                await sendAdminReminderToSeller(
+                    encodeURIComponent(item.sellerName),
+                    encodeURIComponent(item.clientName),
+                    encodeURIComponent(item.itemsText),
+                    item.clientPhone,
+                    item.total
+                );
+            } else {
+                await sendAdminReminderToDirectClient(
+                    encodeURIComponent(item.clientName),
+                    encodeURIComponent(item.itemsText),
+                    item.clientPhone,
+                    item.total
+                );
+            }
+            window.renderVencidosDelDia();
+        };
+
+        window.renderVencidosDelDia = async function (forceRefresh) {
+            const contentEl = document.getElementById('vencidos-dia-content');
+            const summaryEl = document.getElementById('vencidos-dia-summary');
+            const dateInput = document.getElementById('filter-vencidos-dia-fecha');
+            const dateLabelEl = document.getElementById('vencidos-dia-date-label');
+            if (!contentEl) return;
+
+            if (dateInput && !dateInput.value) {
+                dateInput.value = _formatDateInputYMD(new Date());
+            }
+            const targetYmd = (dateInput && dateInput.value) ? dateInput.value : _formatDateInputYMD(new Date());
+
+            if (forceRefresh === true && typeof db !== 'undefined') {
+                contentEl.innerHTML = '<div style="text-align:center; padding:2rem; color:#94a3b8;"><i class="fa-solid fa-spinner fa-spin"></i> Actualizando datos desde Firebase...</div>';
+                try {
+                    const [cSnap, sSnap] = await Promise.all([
+                        db.ref('clientSales').once('value'),
+                        db.ref('sellerSales').once('value')
+                    ]);
+                    window.allClientSalesMap = cSnap.val() || {};
+                    allClientSalesMap = window.allClientSalesMap;
+                    window.globalSellerSalesDataStore = sSnap.val() || {};
+                    globalSellerSalesDataStore = window.globalSellerSalesDataStore;
+                } catch (e) {
+                    console.warn('[Vencidos del día] Error refrescando Firebase:', e);
+                }
+            }
+
+            const { y, m, d } = _parseYMDParts(targetYmd);
+            const prettyDate = new Date(y, m, d).toLocaleDateString('es-CO', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+            if (dateLabelEl) dateLabelEl.textContent = prettyDate.charAt(0).toUpperCase() + prettyDate.slice(1);
+
+            const { adminItems, sellerItems } = _collectExpiringSalesForDay(targetYmd);
+            const q = (document.getElementById('search-vencidos-dia')?.value || '').trim().toLowerCase();
+            const tipoFilter = document.getElementById('filter-vencidos-dia-tipo')?.value || 'all';
+            const notifiedSet = _getVencidosNotifiedSet(targetYmd);
+
+            const matchSearch = (it) => {
+                if (!q) return true;
+                const haystack = `${it.clientName} ${it.clientPhone} ${it.sellerName} ${it.sellerPhone} ${it.plainItems} ${it.emails}`.toLowerCase();
+                return haystack.includes(q);
+            };
+
+            const filteredAdmin = (tipoFilter === 'seller') ? [] : adminItems.filter(matchSearch);
+            const filteredSeller = (tipoFilter === 'admin') ? [] : sellerItems.filter(matchSearch);
+            window._vencidosDiaRendered = { admin: filteredAdmin, seller: filteredSeller, ymd: targetYmd };
+
+            const allVisible = [...filteredAdmin, ...filteredSeller];
+            const notifiedCount = allVisible.filter(it => notifiedSet.has(it.key)).length;
+
+            if (summaryEl) {
+                summaryEl.innerHTML = `
+                    <span style="padding:6px 12px; border-radius:10px; background:rgba(255,159,67,0.14); border:1px solid rgba(255,159,67,0.4); color:#fdba74; font-size:0.82rem; font-weight:700;">
+                        ⏰ Total en vista: <strong>${allVisible.length}</strong>
+                    </span>
+                    <span style="padding:6px 12px; border-radius:10px; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.4); color:#7dd3fc; font-size:0.82rem; font-weight:700;">
+                        👤 Clientes Admin: <strong>${filteredAdmin.length}</strong>
+                    </span>
+                    <span style="padding:6px 12px; border-radius:10px; background:rgba(168,85,247,0.14); border:1px solid rgba(168,85,247,0.4); color:#d8b4fe; font-size:0.82rem; font-weight:700;">
+                        👔 Clientes de Vendedores: <strong>${filteredSeller.length}</strong>
+                    </span>
+                    <span style="padding:6px 12px; border-radius:10px; background:rgba(34,197,94,0.14); border:1px solid rgba(34,197,94,0.4); color:#86efac; font-size:0.82rem; font-weight:700;">
+                        ✅ Notificados: <strong>${notifiedCount}</strong> / ${allVisible.length}
+                    </span>
+                `;
+            }
+
+            window.updateVencidosDelDiaBadge();
+
+            if (allVisible.length === 0) {
+                contentEl.innerHTML = `
+                    <div style="text-align:center; padding:2.5rem 1rem; border:1px dashed rgba(255,255,255,0.15); border-radius:12px; color:#94a3b8;">
+                        <i class="fa-solid fa-circle-check" style="font-size:2.4rem; color:#4ade80; margin-bottom:10px; display:block;"></i>
+                        <strong style="color:#fff; font-size:1rem; display:block; margin-bottom:4px;">No hay cuentas que venzan en esta fecha${q ? ' con ese filtro' : ''}.</strong>
+                        <small>Puedes usar el selector de fecha arriba para revisar Ayer, Hoy o Mañana.</small>
+                    </div>
+                `;
+                return;
+            }
+
+            const renderRow = (it, idx, isSeller) => {
+                const isDone = notifiedSet.has(it.key);
+                const expDateStr = new Date(it.expirationDate).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
+                const btnBg = isDone
+                    ? 'background:rgba(34,197,94,0.16); color:#86efac; border:1px solid rgba(34,197,94,0.45);'
+                    : 'background:linear-gradient(135deg, #16a34a, #25d366); color:#052e16; border:none;';
+                const btnText = isSeller
+                    ? (isDone ? `✅ Reenviar a ${it.sellerName}` : `📲 Notificar a ${it.sellerName}`)
+                    : (isDone ? '✅ Reenviar Notificación' : '📲 Notificar Cliente');
+                return `
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:12px 14px; background:rgba(255,255,255,0.03); border:1px solid ${isDone ? 'rgba(34,197,94,0.35)' : 'rgba(255,255,255,0.08)'}; border-left:4px solid ${isSeller ? '#a855f7' : '#38bdf8'}; border-radius:10px; margin-bottom:8px;">
+                        <div style="flex:1; min-width:240px;">
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <strong style="color:#fff; font-size:0.95rem;">${_escVencidoHtml(it.clientName)}</strong>
+                                ${isSeller ? `<span style="background:rgba(168,85,247,0.18); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); font-size:0.72rem; font-weight:700; padding:2px 8px; border-radius:999px;"><i class="fa-solid fa-user-tie"></i> Vendedor: ${_escVencidoHtml(it.sellerName)}</span>` : `<span style="background:rgba(56,189,248,0.16); color:#7dd3fc; border:1px solid rgba(56,189,248,0.35); font-size:0.72rem; font-weight:700; padding:2px 8px; border-radius:999px;">Directo Admin</span>`}
+                                ${isDone ? `<span style="background:rgba(34,197,94,0.18); color:#4ade80; font-size:0.72rem; font-weight:700; padding:2px 7px; border-radius:999px;">Notificado</span>` : ''}
+                            </div>
+                            <div style="margin-top:4px; font-size:0.82rem; color:#cbd5e1;">
+                                🎬 <strong>${_escVencidoHtml(it.plainItems)}</strong>
+                                ${it.emails ? `<span style="color:#94a3b8; font-size:0.76rem; margin-left:6px;">(${_escVencidoHtml(it.emails)})</span>` : ''}
+                            </div>
+                            <div style="margin-top:4px; font-size:0.78rem; color:#94a3b8; display:flex; gap:12px; flex-wrap:wrap;">
+                                ${it.clientPhone ? `<span><i class="fa-brands fa-whatsapp" style="color:#25d366;"></i> Cliente: ${_escVencidoHtml(it.clientPhone)}</span>` : ''}
+                                ${isSeller && it.sellerPhone ? `<span><i class="fa-brands fa-whatsapp" style="color:#d8b4fe;"></i> Vendedor: ${_escVencidoHtml(it.sellerPhone)}</span>` : ''}
+                                <span style="color:#fbbf24;"><i class="fa-solid fa-calendar-day"></i> Vence: ${expDateStr}</span>
+                                <span style="color:#4ade80; font-weight:700;">💰 $${Number(it.total || 0).toLocaleString()}</span>
+                            </div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <button type="button" onclick="window.notifyVencidoDelDia(${idx}, '${isSeller ? 'seller' : 'admin'}')"
+                                style="${btnBg} padding:9px 14px; border-radius:9px; font-weight:800; font-size:0.82rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                                <i class="fa-brands fa-whatsapp" style="font-size:1rem;"></i> ${_escVencidoHtml(btnText)}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            };
+
+            let html = '';
+            if (filteredAdmin.length > 0) {
+                html += `
+                    <div style="margin-bottom:1.4rem;">
+                        <h4 style="margin:0 0 10px 0; color:#38bdf8; font-size:1rem; display:flex; align-items:center; gap:8px;">
+                            <i class="fa-solid fa-user-shield"></i> Clientes Directos del Admin (${filteredAdmin.length})
+                        </h4>
+                        ${filteredAdmin.map((it, i) => renderRow(it, i, false)).join('')}
+                    </div>
+                `;
+            }
+            if (filteredSeller.length > 0) {
+                html += `
+                    <div>
+                        <h4 style="margin:0 0 10px 0; color:#c084fc; font-size:1rem; display:flex; align-items:center; gap:8px;">
+                            <i class="fa-solid fa-users"></i> Clientes de Vendedores — Aviso directo al Vendedor (${filteredSeller.length})
+                        </h4>
+                        ${filteredSeller.map((it, i) => renderRow(it, i, true)).join('')}
+                    </div>
+                `;
+            }
+            contentEl.innerHTML = html;
+        };
 
         function redeemSellerBonuses(sellerName, maxAmount) {
             if (maxAmount <= 0) return alert('Este vendedor no tiene saldo activo para canjear en este momento.');
