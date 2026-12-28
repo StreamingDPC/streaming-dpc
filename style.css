@@ -1580,7 +1580,7 @@ footer {
 }
 .promo-nav-podium-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 16px;
     margin-bottom: 24px;
 }
@@ -1612,6 +1612,11 @@ footer {
     background: linear-gradient(180deg, rgba(249, 115, 22, 0.12), rgba(30, 41, 59, 0.8));
     box-shadow: 0 6px 20px rgba(249, 115, 22, 0.15);
 }
+.promo-nav-card.rank-4 {
+    border-color: #38bdf8;
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.12), rgba(30, 41, 59, 0.8));
+    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.15);
+}
 .promo-nav-card-medal {
     font-size: 2.2rem;
     margin-bottom: 4px;
@@ -1626,6 +1631,7 @@ footer {
 .promo-nav-card.rank-1 .promo-nav-card-pos { color: #facc15; }
 .promo-nav-card.rank-2 .promo-nav-card-pos { color: #cbd5e1; }
 .promo-nav-card.rank-3 .promo-nav-card-pos { color: #f97316; }
+.promo-nav-card.rank-4 .promo-nav-card-pos { color: #38bdf8; }
 .promo-nav-card-name {
     font-size: 1.15rem;
     font-weight: 700;

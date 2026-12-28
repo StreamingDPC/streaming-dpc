@@ -377,25 +377,25 @@
                 name = (allClientProfiles[phone].name || '').toLowerCase().trim();
             }
 
-            // 1. Revisar Top 3 Clientes Admin
-            const topAdmin = (rankings.admin_client || []).slice(0, 3);
+            // 1. Revisar Top 4 Clientes Admin
+            const topAdmin = (rankings.admin_client || []).slice(0, 4);
             for (const c of topAdmin) {
                 const cP = String(c.phone || '').replace(/\D/g, '').replace(/^57/, '');
                 if (phone && phone !== 'invitado' && cP === phone) return true;
                 if (name && c.name && c.name.toLowerCase().trim() === name) return true;
             }
 
-            // 2. Revisar Top 3 Clientes de Vendedores
-            const topResClient = (rankings.reseller_client || []).slice(0, 3);
+            // 2. Revisar Top 4 Clientes de Vendedores
+            const topResClient = (rankings.reseller_client || []).slice(0, 4);
             for (const rc of topResClient) {
                 const rcP = String(rc.phone || '').replace(/\D/g, '').replace(/^57/, '');
                 if (phone && phone !== 'invitado' && rcP === phone) return true;
                 if (name && rc.name && rc.name.toLowerCase().trim() === name) return true;
             }
 
-            // 3. Revisar Top 3 Vendedores
+            // 3. Revisar Top 4 Vendedores
             if (typeof isSellerMode !== 'undefined' && isSellerMode && typeof currentSellerName !== 'undefined') {
-                const topRes = (rankings.reseller || []).slice(0, 3);
+                const topRes = (rankings.reseller || []).slice(0, 4);
                 for (const r of topRes) {
                     if (r.name && r.name.toLowerCase().trim() === currentSellerName.toLowerCase().trim()) return true;
                 }
@@ -856,7 +856,7 @@
             window.mostrarAlertaRuleta({
                 icono: "👑",
                 titulo: "¡Ya estás en el Podio Navideño!",
-                mensaje: "¡Felicidades! Tus premios mayores ya están garantizados en los 3 primeros lugares para el 25 de diciembre.<br><br>Esta ruleta es un beneficio exclusivo para los clientes fuera del Top 3.",
+                mensaje: "¡Felicidades! Tus premios mayores ya están garantizados en los 4 primeros lugares para el 25 de diciembre.<br><br>Esta ruleta es un beneficio exclusivo para los clientes fuera del Top 4.",
                 botonTexto: "¡Excelente, gracias!"
             });
             return;

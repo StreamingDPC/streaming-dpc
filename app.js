@@ -7259,17 +7259,20 @@ const NAV_PROMO_CONFIG = {
         admin_client: {
             1: "Netflix + Crunchyroll + ViX",
             2: "Crunchyroll + ViX",
-            3: "ViX"
+            3: "ViX",
+            4: "ViX"
         },
         reseller: {
             1: "Netflix + Crunchyroll + ViX",
             2: "Crunchyroll + ViX",
-            3: "ViX"
+            3: "ViX",
+            4: "ViX"
         },
         reseller_client: {
             1: "Crunchyroll + ViX",
             2: "Crunchyroll",
-            3: "ViX"
+            3: "ViX",
+            4: "ViX"
         }
     }
 };
@@ -7475,14 +7478,17 @@ function formatNavPrizeBadges(prizeText) {
 
 function buildNavWhatsAppLink(userName, position, screens, prize, categoryTitle) {
     const adminPhone = (storeConfig.whatsappNumber || '573155182545').replace(/\D/g, '');
+    const medal = position === 1 ? '🥇' : (position === 2 ? '🥈' : (position === 3 ? '🥉' : '🏅'));
     const text = encodeURIComponent(
-        `🎄 ¡Hola Streaming DPC! Quiero redimir mis premios navideños 🎁\n\n` +
-        `👤 Nombre: ${userName}\n` +
-        `🏆 Puesto: #${position} Lugar\n` +
-        `🏅 Categoría: ${categoryTitle}\n` +
-        `📺 Pantallas acumuladas en 2026: ${screens} pantallas\n` +
-        `🎁 Premio ganado: ${prize}\n\n` +
-        `¡Muchas gracias por premiar mi fidelidad! 🎉`
+        `🎄✨ *¡Hola Streaming DPC!* ✨🎄\n` +
+        `🎁 Quiero *reclamar mi Premio Navideño 2026* dentro de la fecha establecida:\n\n` +
+        `👤 *Nombre:* ${userName}\n` +
+        `🏆 *Puesto:* *#${position} Lugar* ${medal}\n` +
+        `🏅 *Categoría:* ${categoryTitle}\n` +
+        `📺 *Pantallas acumuladas en 2026:* *${screens} pantallas*\n` +
+        `🎁 *Premio ganado:* *${prize}*\n\n` +
+        `⏳ Solicito la entrega antes del cierre (*31 de diciembre · 11:59 PM*).\n` +
+        `¡Muchas gracias por premiar mi fidelidad! 🙌🎉🚀`
     );
     return `https://wa.me/${adminPhone}?text=${text}`;
 }
@@ -7524,12 +7530,15 @@ const NAV_TEST_PRESETS = {
     reseller_1: { role: 'reseller', position: 1, name: 'Vendedor Estrella (Prueba)', screens: 220, catTitle: 'Vendedores' },
     reseller_2: { role: 'reseller', position: 2, name: 'Vendedor Plata (Prueba)', screens: 185, catTitle: 'Vendedores' },
     reseller_3: { role: 'reseller', position: 3, name: 'Vendedor Bronce (Prueba)', screens: 140, catTitle: 'Vendedores' },
+    reseller_4: { role: 'reseller', position: 4, name: 'Vendedor 4to Lugar (Prueba)', screens: 110, catTitle: 'Vendedores' },
     admin_client_1: { role: 'admin_client', position: 1, name: 'Cliente Directo Oro (Prueba)', screens: 48, catTitle: 'Clientes Directos (Admin)' },
     admin_client_2: { role: 'admin_client', position: 2, name: 'Cliente Directo Plata (Prueba)', screens: 34, catTitle: 'Clientes Directos (Admin)' },
     admin_client_3: { role: 'admin_client', position: 3, name: 'Cliente Directo Bronce (Prueba)', screens: 29, catTitle: 'Clientes Directos (Admin)' },
+    admin_client_4: { role: 'admin_client', position: 4, name: 'Cliente Directo 4to (Prueba)', screens: 24, catTitle: 'Clientes Directos (Admin)' },
     reseller_client_1: { role: 'reseller_client', position: 1, name: 'Cliente Red Oro (Prueba)', screens: 28, catTitle: 'Clientes de Vendedores' },
     reseller_client_2: { role: 'reseller_client', position: 2, name: 'Cliente Red Plata (Prueba)', screens: 22, catTitle: 'Clientes de Vendedores' },
-    reseller_client_3: { role: 'reseller_client', position: 3, name: 'Cliente Red Bronce (Prueba)', screens: 16, catTitle: 'Clientes de Vendedores' }
+    reseller_client_3: { role: 'reseller_client', position: 3, name: 'Cliente Red Bronce (Prueba)', screens: 16, catTitle: 'Clientes de Vendedores' },
+    reseller_client_4: { role: 'reseller_client', position: 4, name: 'Cliente Red 4to (Prueba)', screens: 14, catTitle: 'Clientes de Vendedores' }
 };
 
 window.toggleNavTestMode = function(isActive) {
@@ -7667,7 +7676,7 @@ window.renderPremioNavideno = async function () {
                     Premios otorgados a quienes realizaron <strong>mayores compras en el año</strong>.
                     Podrás redimir tu premio a partir del <strong>25 de diciembre (08:00 AM)</strong> 
                     hasta el <strong>31 de diciembre (11:59 PM)</strong>. 
-                    <br><em style="color:#fbbf24;">¡Solo serán premiados los 3 primeros lugares!</em>
+                    <br><em style="color:#fbbf24;">¡Serán premiados los 4 primeros lugares! Quien no reclame su premio en la fecha establecida lo perderá automáticamente.</em>
                 </p>
 
                 <div class="promo-nav-timer-box">
@@ -7707,12 +7716,15 @@ ${isNavAdmin ? `
                             <option value="reseller_1" ${navTestConfig.preset === 'reseller_1' ? 'selected' : ''}>👑 Vendedor #1 (Netflix + Crunchyroll + ViX)</option>
                             <option value="reseller_2" ${navTestConfig.preset === 'reseller_2' ? 'selected' : ''}>🥈 Vendedor #2 (Crunchyroll + ViX)</option>
                             <option value="reseller_3" ${navTestConfig.preset === 'reseller_3' ? 'selected' : ''}>🥉 Vendedor #3 (ViX)</option>
+                            <option value="reseller_4" ${navTestConfig.preset === 'reseller_4' ? 'selected' : ''}>🏅 Vendedor #4 (ViX)</option>
                             <option value="admin_client_1" ${navTestConfig.preset === 'admin_client_1' ? 'selected' : ''}>👑 Cliente Admin #1 (Netflix + Crunchyroll + ViX)</option>
                             <option value="admin_client_2" ${navTestConfig.preset === 'admin_client_2' ? 'selected' : ''}>🥈 Cliente Admin #2 (Crunchyroll + ViX)</option>
                             <option value="admin_client_3" ${navTestConfig.preset === 'admin_client_3' ? 'selected' : ''}>🥉 Cliente Admin #3 (ViX)</option>
+                            <option value="admin_client_4" ${navTestConfig.preset === 'admin_client_4' ? 'selected' : ''}>🏅 Cliente Admin #4 (ViX)</option>
                             <option value="reseller_client_1" ${navTestConfig.preset === 'reseller_client_1' ? 'selected' : ''}>👑 Cliente Vendedor #1 (Crunchyroll + ViX)</option>
                             <option value="reseller_client_2" ${navTestConfig.preset === 'reseller_client_2' ? 'selected' : ''}>🥈 Cliente Vendedor #2 (Crunchyroll)</option>
                             <option value="reseller_client_3" ${navTestConfig.preset === 'reseller_client_3' ? 'selected' : ''}>🥉 Cliente Vendedor #3 (ViX)</option>
+                            <option value="reseller_client_4" ${navTestConfig.preset === 'reseller_client_4' ? 'selected' : ''}>🏅 Cliente Vendedor #4 (ViX)</option>
                             <option value="custom" ${navTestConfig.preset === 'custom' ? 'selected' : ''}>✏️ Personalizada (Escribir datos)...</option>
                         </select>
                         <div id="nav-test-custom-inputs" style="display:${navTestConfig.preset === 'custom' ? 'flex' : 'none'}; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -7726,6 +7738,7 @@ ${isNavAdmin ? `
                                 <option value="1" ${navTestConfig.position === 1 ? 'selected' : ''}>#1 Puesto</option>
                                 <option value="2" ${navTestConfig.position === 2 ? 'selected' : ''}>#2 Puesto</option>
                                 <option value="3" ${navTestConfig.position === 3 ? 'selected' : ''}>#3 Puesto</option>
+                                <option value="4" ${navTestConfig.position === 4 ? 'selected' : ''}>#4 Puesto</option>
                             </select>
                             <button onclick="applyCustomNavTest()" style="background:#22c55e; color:#fff; border:none; border-radius:6px; padding:4px 10px; font-size:0.8rem; cursor:pointer; font-weight:700;">Aplicar</button>
                         </div>
@@ -7742,7 +7755,7 @@ ${isNavAdmin ? `
         const testScreens = navTestConfig.screens || 50;
         const testPrizesList = NAV_PROMO_CONFIG.premios[testRole] || NAV_PROMO_CONFIG.premios['reseller'];
         const testPrize = testPrizesList[testPos] || 'Premio de Prueba';
-        const testMedal = testPos === 1 ? '🥇' : (testPos === 2 ? '🥈' : '🥉');
+        const testMedal = testPos === 1 ? '🥇' : (testPos === 2 ? '🥈' : (testPos === 3 ? '🥉' : '🏅'));
         const catTitle = testRole === 'reseller' ? 'Vendedores' : (testRole === 'admin_client' ? 'Clientes Directos (Admin)' : 'Clientes de Vendedores');
         const testWaLink = buildNavWhatsAppLink(testName, testPos, testScreens, testPrize, catTitle);
 
@@ -7797,7 +7810,7 @@ ${isNavAdmin ? `
 
     // Renderizar categorías
     categoriesToDisplay.forEach(cat => {
-        const data = (rankings[cat.key] || []).slice(0, 3);
+        const data = (rankings[cat.key] || []).slice(0, 4);
         const prizeList = NAV_PROMO_CONFIG.premios[cat.key] || {};
 
         html += `
@@ -7807,15 +7820,15 @@ ${isNavAdmin ? `
                     <h3 style="margin:0; font-size:1.25rem; color:#fff;">${cat.title}</h3>
                 </div>
 
-                <!-- Tarjetas del Podio Top 3 -->
+                <!-- Tarjetas del Podio Top 4 -->
                 <div class="promo-nav-podium-grid">
         `;
 
-        // Llenar al menos 3 puestos si no hay suficientes
-        for (let pos = 1; pos <= 3; pos++) {
+        // Llenar los 4 puestos premiados
+        for (let pos = 1; pos <= 4; pos++) {
             const item = data[pos - 1] || { name: 'Por definir...', screens: 0, phone: '' };
             const prize = prizeList[pos] || 'Premio Sorpresa';
-            const medal = pos === 1 ? '🥇' : (pos === 2 ? '🥈' : '🥉');
+            const medal = pos === 1 ? '🥇' : (pos === 2 ? '🥈' : (pos === 3 ? '🥉' : '🏅'));
             const posClass = `rank-${pos}`;
 
             // Verificar si el usuario actual es ganador de este puesto
@@ -7863,23 +7876,23 @@ ${isNavAdmin ? `
         `;
 
         // Puestos adicionales:
-        // Si es Vendedores ('reseller') -> TODOS los demás vendedores en competencia
-        // Si es Clientes ('admin_client' o 'reseller_client') -> 7 clientes más (hasta el puesto 10)
+        // Si es Vendedores ('reseller') -> TODOS los demás vendedores en competencia (desde #5)
+        // Si es Clientes ('admin_client' o 'reseller_client') -> 7 clientes más (puestos 5 al 11)
         const fullCatList = rankings[cat.key] || [];
         let runnersUp = [];
         if (cat.key === 'reseller') {
-            runnersUp = fullCatList.slice(3); // Todos los demás
+            runnersUp = fullCatList.slice(4); // Todos los demás
         } else {
-            runnersUp = fullCatList.slice(3, 10); // 7 clientes más (puestos 4 al 10)
+            runnersUp = fullCatList.slice(4, 11); // 7 clientes más (puestos 5 al 11)
         }
 
         if (runnersUp.length > 0) {
-            const thirdScreens = data[2] ? (data[2].screens || 0) : 0;
+            const fourthScreens = data[3] ? (data[3].screens || 0) : 0;
             const titleText = cat.key === 'reseller' 
                 ? '🔥 Todos los Vendedores en Competencia' 
                 : '🚀 Clientes Cerca del Podio Navideño';
             const subtitleText = cat.key === 'reseller'
-                ? `Mostrando todos los <strong>${runnersUp.length}</strong> vendedores que buscan alcanzar el Top 3`
+                ? `Mostrando todos los <strong>${runnersUp.length}</strong> vendedores que buscan alcanzar el Top 4`
                 : `Mostrando los siguientes <strong>${runnersUp.length}</strong> clientes con mayores compras`;
 
             html += `
@@ -7905,7 +7918,7 @@ ${isNavAdmin ? `
             `;
 
             runnersUp.forEach((item, rIdx) => {
-                const pos = rIdx + 4;
+                const pos = rIdx + 5;
                 let isMe = false;
                 if (currentUser.role === 'reseller' && cat.key === 'reseller') {
                     isMe = (item.name.toLowerCase() === (currentUser.name || '').toLowerCase());
@@ -7914,9 +7927,9 @@ ${isNavAdmin ? `
                 }
 
                 let diffText = '';
-                if (thirdScreens > 0) {
-                    const needed = Math.max(1, thirdScreens - (item.screens || 0) + 1);
-                    diffText = `<span class="promo-nav-dist-pill"><i class="fa-solid fa-arrow-trend-up"></i> A <strong>${needed}</strong> pant. del 3er puesto</span>`;
+                if (fourthScreens > 0) {
+                    const needed = Math.max(1, fourthScreens - (item.screens || 0) + 1);
+                    diffText = `<span class="promo-nav-dist-pill"><i class="fa-solid fa-arrow-trend-up"></i> A <strong>${needed}</strong> pant. del 4to puesto</span>`;
                 } else {
                     diffText = `<span class="promo-nav-dist-pill" style="border-color:#22c55e; color:#4ade80;">¡Suma ventas para liderar!</span>`;
                 }
@@ -7961,13 +7974,13 @@ ${isNavAdmin ? `
         html += `
             <div id="ruleta-promo-banner-section" class="ruleta-promo-banner">
                 <div class="ruleta-banner-badge">
-                    <i class="fa-solid fa-gift"></i> Beneficio Exclusivo Clientes Fuera del Top 3
+                    <i class="fa-solid fa-gift"></i> Beneficio Exclusivo Clientes Fuera del Top 4
                 </div>
                 <h3 class="ruleta-banner-title">
                     🎰 ${ruletaConfig.bannerText || '¿No estás en el podio? ¡Aprovecha y gira la ruleta aquí!'}
                 </h3>
                 <p class="ruleta-banner-desc">
-                    ${ruletaConfig.bannerSubtext || 'Participa por pantallas de regalo y descuentos exclusivos para clientes fuera del Top 3. ¡Tienes hasta 3 intentos por día!'}
+                    ${ruletaConfig.bannerSubtext || 'Participa por pantallas de regalo y descuentos exclusivos para clientes fuera del Top 4. ¡Tienes hasta 3 intentos por día!'}
                 </p>
                 <div>
                     <button class="ruleta-banner-btn" onclick="openRuletaModal()">
@@ -7976,7 +7989,7 @@ ${isNavAdmin ? `
                     </button>
                 </div>
                 <div style="margin-top: 10px; font-size: 0.78rem; color: #94a3b8;">
-                    <i class="fa-solid fa-circle-info" style="color: #fbbf24;"></i> Los 3 primeros lugares del podio tienen sus grandes premios mayores garantizados.
+                    <i class="fa-solid fa-circle-info" style="color: #fbbf24;"></i> Los 4 primeros lugares del podio tienen sus grandes premios mayores garantizados.
                 </div>
             </div>
         `;
