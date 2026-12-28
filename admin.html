@@ -11857,21 +11857,31 @@
                     const catTitle = decodeURIComponent(encCatTitle || 'Podio Navideño');
                     const deadline = (document.getElementById('admin-nav-deadline-input')?.value || window._navClaimDeadline || '31 de diciembre de 2026 (11:59 PM)').trim();
                     const cleanPhone = String(rawPhone || '').replace(/\D/g, '').replace(/^57/, '');
-                    const medal = pos === 1 ? '🥇' : (pos === 2 ? '🥈' : (pos === 3 ? '🥉' : '🏅'));
+                    const numPos = Number(pos) || 1;
+                    const medal = numPos === 1 ? '🥇' : (numPos === 2 ? '🥈' : (numPos === 3 ? '🥉' : '🏅'));
                     const msg =
                         `🎄✨ *¡FELICIDADES, ${name}!* ✨🎄\n\n` +
-                        `🏆 Eres ganador(a) del *#${pos} Lugar* ${medal} en el *Podio Navideño 2026* de *Streaming DPC* 🎉\n\n` +
+                        `${medal} *¡GANASTE EL #${numPos} LUGAR!* ${medal}\n` +
+                        `🏆 Eres uno de los grandes ganadores del *Podio Navideño 2026* de *Streaming DPC* 🎉\n\n` +
+                        `📌 *Detalles de tu premio:*\n` +
+                        `${medal} *Puesto:* *#${numPos} Lugar*\n` +
                         `🏅 *Categoría:* ${catTitle}\n` +
                         `📺 *Pantallas acumuladas:* *${screens} pantallas*\n` +
                         `🎁 *Premio ganado:* *${prize}*\n\n` +
                         `⏰ *RECORDATORIO IMPORTANTE:*\n` +
-                        `Debes reclamar tu premio *a más tardar el ${deadline}* 📅\n\n` +
+                        `📅 Debes reclamar tu premio *a más tardar el ${deadline}*.\n\n` +
                         `⚠️ *¡Atención!* Si no reclamas tu premio dentro de la fecha establecida, *lo perderás automáticamente* y no podrá ser redimido después. ⏳\n\n` +
                         `📲 *Responde a este mensaje ahora mismo* para entregarte y activar tu premio. ¡Gracias por tu fidelidad! 🙌🚀`;
-                    const targetUrl = cleanPhone
-                        ? `https://wa.me/57${cleanPhone}?text=${encodeURIComponent(msg)}`
-                        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-                    window.open(targetUrl, '_blank');
+                    if (typeof window.openWhatsapp === 'function') {
+                        window.openWhatsapp(cleanPhone, msg, false);
+                    } else {
+                        const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+                        const base = isMobile ? 'https://api.whatsapp.com/send' : 'https://web.whatsapp.com/send';
+                        const targetUrl = cleanPhone
+                            ? `${base}?phone=57${cleanPhone}&text=${encodeURIComponent(msg)}`
+                            : `${base}?text=${encodeURIComponent(msg)}`;
+                        window.open(targetUrl, '_blank');
+                    }
                 };
 
                 function renderAdminPodiumTier(title, icon, fullList, prizes, isSellerTier) {
@@ -11981,18 +11991,19 @@
                     const prize = testPrizes[testPos] || 'Premio de Prueba';
                     const catTitle = testRole === 'reseller' ? 'Vendedores' : (testRole === 'admin_client' ? 'Clientes Directos (Admin)' : 'Clientes de Vendedores');
                     const testMedal = testPos === 1 ? '🥇' : (testPos === 2 ? '🥈' : (testPos === 3 ? '🥉' : '🏅'));
-                    const text = encodeURIComponent(
+                    const rawClaimMsg =
                         `🎄✨ *¡Hola Streaming DPC!* ✨🎄\n` +
-                        `🎁 Quiero *reclamar mi Premio Navideño 2026* dentro de la fecha establecida:\n\n` +
+                        `${testMedal} Quiero *reclamar mi Premio Navideño 2026* (*#${testPos} Lugar*) dentro de la fecha establecida:\n\n` +
                         `👤 *Nombre:* ${testName}\n` +
-                        `🏆 *Puesto:* *#${testPos} Lugar* ${testMedal}\n` +
+                        `${testMedal} *Puesto:* *#${testPos} Lugar*\n` +
                         `🏅 *Categoría:* ${catTitle}\n` +
                         `📺 *Pantallas acumuladas en 2026:* *45 pantallas*\n` +
                         `🎁 *Premio ganado:* *${prize}*\n\n` +
                         `⏳ Solicito la entrega antes del cierre (*${defaultClaimDeadline}*).\n` +
-                        `¡Muchas gracias por premiar mi fidelidad! 🙌🎉🚀`
-                    );
-                    const waLink = `https://wa.me/?text=${text}`;
+                        `¡Muchas gracias por premiar mi fidelidad! 🙌🎉🚀`;
+                    const waLink = (typeof window.buildWhatsappUrl === 'function')
+                        ? window.buildWhatsappUrl('', rawClaimMsg, false)
+                        : `https://web.whatsapp.com/send?text=${encodeURIComponent(rawClaimMsg)}`;
 
                     adminTestHtml = `
                         <div style="background:linear-gradient(135deg, rgba(34,197,94,0.15), rgba(251,191,36,0.15)); border:1.5px solid #22c55e; border-radius:10px; padding:14px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">

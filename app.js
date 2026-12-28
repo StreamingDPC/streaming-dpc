@@ -7082,10 +7082,21 @@ window.sendCRMStep1Message = function (platformName) {
 }
 
 
-window.openWhatsapp = function (phone, text) {
-    let encodedText = encodeURIComponent(text);
-    let url = (phone && phone !== 'null' && phone !== 'undefined') ? 'https://wa.me/' + phone + '?text=' + encodedText : 'https://wa.me/?text=' + encodedText;
-    window.open(url, '_blank');
+window.buildWhatsappUrl = function (phone, text, alreadyEncoded = false) {
+    let cleanP = String(phone || '').replace(/\D/g, '');
+    if (cleanP.length === 10 && cleanP.startsWith('3')) cleanP = '57' + cleanP;
+    const hasValidPhone = !!(cleanP && phone !== 'null' && phone !== 'undefined');
+    const encodedText = alreadyEncoded ? String(text || '') : encodeURIComponent(String(text || ''));
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    // En PC usar web.whatsapp.com directo para no corromper emojis de 4 bytes
+    const base = isMobile ? 'https://api.whatsapp.com/send' : 'https://web.whatsapp.com/send';
+    return hasValidPhone
+        ? `${base}?phone=${cleanP}&text=${encodedText}`
+        : `${base}?text=${encodedText}`;
+};
+
+window.openWhatsapp = function (phone, text, alreadyEncoded = false) {
+    window.open(window.buildWhatsappUrl(phone, text, alreadyEncoded), '_blank');
 };
 
 // ============================================================
@@ -7478,19 +7489,24 @@ function formatNavPrizeBadges(prizeText) {
 
 function buildNavWhatsAppLink(userName, position, screens, prize, categoryTitle) {
     const adminPhone = (storeConfig.whatsappNumber || '573155182545').replace(/\D/g, '');
-    const medal = position === 1 ? '🥇' : (position === 2 ? '🥈' : (position === 3 ? '🥉' : '🏅'));
-    const text = encodeURIComponent(
+    const numPos = Number(position) || 1;
+    const medal = numPos === 1 ? '🥇' : (numPos === 2 ? '🥈' : (numPos === 3 ? '🥉' : '🏅'));
+    const rawMsg =
         `🎄✨ *¡Hola Streaming DPC!* ✨🎄\n` +
-        `🎁 Quiero *reclamar mi Premio Navideño 2026* dentro de la fecha establecida:\n\n` +
+        `${medal} Quiero *reclamar mi Premio Navideño 2026* (*#${numPos} Lugar*) dentro de la fecha establecida:\n\n` +
         `👤 *Nombre:* ${userName}\n` +
-        `🏆 *Puesto:* *#${position} Lugar* ${medal}\n` +
+        `${medal} *Puesto:* *#${numPos} Lugar*\n` +
         `🏅 *Categoría:* ${categoryTitle}\n` +
         `📺 *Pantallas acumuladas en 2026:* *${screens} pantallas*\n` +
         `🎁 *Premio ganado:* *${prize}*\n\n` +
         `⏳ Solicito la entrega antes del cierre (*31 de diciembre · 11:59 PM*).\n` +
-        `¡Muchas gracias por premiar mi fidelidad! 🙌🎉🚀`
-    );
-    return `https://wa.me/${adminPhone}?text=${text}`;
+        `¡Muchas gracias por premiar mi fidelidad! 🙌🎉🚀`;
+    if (typeof window.buildWhatsappUrl === 'function') {
+        return window.buildWhatsappUrl(adminPhone, rawMsg, false);
+    }
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    const base = isMobile ? 'https://api.whatsapp.com/send' : 'https://web.whatsapp.com/send';
+    return `${base}?phone=${adminPhone}&text=${encodeURIComponent(rawMsg)}`;
 }
 
 function isCurrentUserAdminForNavTest() {
