@@ -8,6 +8,32 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 2 Ene",
+    "title": "Madoka Magica P1",
+    "desc": "Estreno exclusivo del 2 de Enero 2027 • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/2027/Enero/2/Madoka Magica P1.mp4",
+    "day": 2,
+    "month": "Enero",
+    "monthAbbr": "Ene",
+    "year": 2027,
+    "folder": "2027/Enero"
+  },
+  {
+    "badge": "Estreno 2 Ene",
+    "title": "Madoka Magica P2",
+    "desc": "Estreno exclusivo del 2 de Enero 2027 • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/2027/Enero/2/Madoka Magica P2.mp4",
+    "day": 2,
+    "month": "Enero",
+    "monthAbbr": "Ene",
+    "year": 2027,
+    "folder": "2027/Enero"
+  },
+  {
     "badge": "Estreno 1 Ene",
     "title": "Animal T2",
     "desc": "Estreno exclusivo del 1 de Enero 2027 • Streaming DPC",
