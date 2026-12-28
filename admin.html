@@ -11851,27 +11851,44 @@
                     return hit && hit.whatsapp ? String(hit.whatsapp).replace(/\D/g, '').replace(/^57/, '') : '';
                 };
 
-                window.sendNavPrizeReminder = function (encName, pos, screens, encPrize, encCatTitle, rawPhone) {
+                window.sendNavPrizeReminder = function (encName, pos, screens, encPrize, encCatTitle, rawPhone, encSellerName) {
                     const name = decodeURIComponent(encName || 'Cliente');
                     const prize = decodeURIComponent(encPrize || 'ViX');
                     const catTitle = decodeURIComponent(encCatTitle || 'Podio Navideño');
+                    const sellerName = encSellerName ? decodeURIComponent(encSellerName).trim() : '';
                     const deadline = (document.getElementById('admin-nav-deadline-input')?.value || window._navClaimDeadline || '31 de diciembre de 2026 (11:59 PM)').trim();
                     const cleanPhone = String(rawPhone || '').replace(/\D/g, '').replace(/^57/, '');
                     const numPos = Number(pos) || 1;
                     const medal = numPos === 1 ? '🥇' : (numPos === 2 ? '🥈' : (numPos === 3 ? '🥉' : '🏅'));
-                    const msg =
-                        `🎄✨ *¡FELICIDADES, ${name}!* ✨🎄\n\n` +
-                        `${medal} *¡GANASTE EL #${numPos} LUGAR!* ${medal}\n` +
-                        `🏆 Eres uno de los grandes ganadores del *Podio Navideño 2026* de *Streaming DPC* 🎉\n\n` +
-                        `📌 *Detalles de tu premio:*\n` +
-                        `${medal} *Puesto:* *#${numPos} Lugar*\n` +
-                        `🏅 *Categoría:* ${catTitle}\n` +
-                        `📺 *Pantallas acumuladas:* *${screens} pantallas*\n` +
-                        `🎁 *Premio ganado:* *${prize}*\n\n` +
-                        `⏰ *RECORDATORIO IMPORTANTE:*\n` +
-                        `📅 Debes reclamar tu premio *a más tardar el ${deadline}*.\n\n` +
-                        `⚠️ *¡Atención!* Si no reclamas tu premio dentro de la fecha establecida, *lo perderás automáticamente* y no podrá ser redimido después. ⏳\n\n` +
-                        `📲 *Responde a este mensaje ahora mismo* para entregarte y activar tu premio. ¡Gracias por tu fidelidad! 🙌🚀`;
+                    const msg = sellerName
+                        ? (
+                            `🎄✨ *¡HOLA, ${sellerName}!* ✨🎄\n\n` +
+                            `${medal} *¡TU CLIENTE ${name} GANÓ EL #${numPos} LUGAR!* ${medal}\n` +
+                            `🏆 Quedó en el *Podio Navideño 2026* de *Streaming DPC* (*${catTitle}*) 🎉\n\n` +
+                            `📌 *Detalles del premio de tu cliente:*\n` +
+                            `👤 *Cliente ganador:* *${name}*\n` +
+                            `${medal} *Puesto:* *#${numPos} Lugar*\n` +
+                            `📺 *Pantallas acumuladas:* *${screens} pantallas*\n` +
+                            `🎁 *Premio ganado:* *${prize}*\n\n` +
+                            `⏰ *RECORDATORIO IMPORTANTE:*\n` +
+                            `📅 Avísale a tu cliente y reclama su premio con nosotros *a más tardar el ${deadline}*.\n\n` +
+                            `⚠️ *¡Atención!* Si no se reclama el premio dentro de la fecha establecida, *se perderá automáticamente* y no podrá ser redimido después. ⏳\n\n` +
+                            `📲 *Responde a este mensaje ahora mismo* para entregarte y activar el premio de *${name}*. ¡Gracias por ser parte de Streaming DPC! 🙌🚀`
+                        )
+                        : (
+                            `🎄✨ *¡FELICIDADES, ${name}!* ✨🎄\n\n` +
+                            `${medal} *¡GANASTE EL #${numPos} LUGAR!* ${medal}\n` +
+                            `🏆 Eres uno de los grandes ganadores del *Podio Navideño 2026* de *Streaming DPC* 🎉\n\n` +
+                            `📌 *Detalles de tu premio:*\n` +
+                            `${medal} *Puesto:* *#${numPos} Lugar*\n` +
+                            `🏅 *Categoría:* ${catTitle}\n` +
+                            `📺 *Pantallas acumuladas:* *${screens} pantallas*\n` +
+                            `🎁 *Premio ganado:* *${prize}*\n\n` +
+                            `⏰ *RECORDATORIO IMPORTANTE:*\n` +
+                            `📅 Debes reclamar tu premio *a más tardar el ${deadline}*.\n\n` +
+                            `⚠️ *¡Atención!* Si no reclamas tu premio dentro de la fecha establecida, *lo perderás automáticamente* y no podrá ser redimido después. ⏳\n\n` +
+                            `📲 *Responde a este mensaje ahora mismo* para entregarte y activar tu premio. ¡Gracias por tu fidelidad! 🙌🚀`
+                        );
                     if (typeof window.openWhatsapp === 'function') {
                         window.openWhatsapp(cleanPhone, msg, false);
                     } else {
@@ -11899,16 +11916,22 @@
                         const prize = prizes[pos] || '';
                         const medal = pos === 1 ? '🥇' : (pos === 2 ? '🥈' : (pos === 3 ? '🥉' : '🏅'));
                         const borderColor = pos === 1 ? '#facc15' : (pos === 2 ? '#cbd5e1' : (pos === 3 ? '#f97316' : '#38bdf8'));
-                        const resolvedPhone = item.phone || (isSellerTier ? findSellerPhone(item.name) : '');
+                        const isSellerClient = Boolean(item.seller);
+                        const sellerWaPhone = isSellerClient ? findSellerPhone(item.seller) : (isSellerTier ? findSellerPhone(item.name) : '');
+                        const resolvedPhone = isSellerClient ? sellerWaPhone : (item.phone || sellerWaPhone);
                         const hasRealWinner = item.name && item.name !== 'Por definir...';
+                        const btnLabel = isSellerClient ? `⏰ Avisar a ${item.seller}` : '⏰ Avisar / Recordar Premio';
+                        const btnTitle = isSellerClient
+                            ? `Enviar aviso directo al vendedor ${item.seller} por WhatsApp`
+                            : 'Enviar aviso y recordatorio de fecha límite por WhatsApp';
                         h += `
                             <div style="background:rgba(0,0,0,0.3); border:1.5px solid ${borderColor}; border-radius:10px; padding:12px; text-align:center; display:flex; flex-direction:column; justify-content:space-between;">
                                 <div>
                                     <div style="font-size:1.8rem;">${medal}</div>
                                     <strong style="color:${borderColor}; font-size:0.85rem; text-transform:uppercase;">#${pos} Lugar</strong>
                                     <h4 style="margin:6px 0 2px 0; color:#fff; font-size:1rem;">${item.name}</h4>
-                                    ${item.seller ? `<small style="color:#3498db; display:block;">Vendedor: ${item.seller}</small>` : ''}
-                                    ${resolvedPhone ? `<small style="color:#25d366; display:block;"><i class="fa-brands fa-whatsapp"></i> ${resolvedPhone}</small>` : ''}
+                                    ${isSellerClient ? `<small style="color:#3498db; display:block;">Vendedor: ${item.seller}${sellerWaPhone ? ` · <i class="fa-brands fa-whatsapp" style="color:#25d366;"></i> ${sellerWaPhone}` : ''}</small>` : ''}
+                                    ${!isSellerClient && resolvedPhone ? `<small style="color:#25d366; display:block;"><i class="fa-brands fa-whatsapp"></i> ${resolvedPhone}</small>` : ''}
                                     <div style="margin:8px 0; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.25); border-radius:6px; padding:4px 8px; font-size:0.8rem; color:#38bdf8; font-weight:700;">
                                         📺 ${item.screens} pantallas
                                     </div>
@@ -11918,10 +11941,10 @@
                                 </div>
                                 ${hasRealWinner ? `
                                 <button type="button"
-                                    onclick="window.sendNavPrizeReminder('${encodeURIComponent(item.name)}', ${pos}, ${Number(item.screens) || 0}, '${encodeURIComponent(prize)}', '${encodeURIComponent(cleanCatTitle)}', '${resolvedPhone}')"
+                                    onclick="window.sendNavPrizeReminder('${encodeURIComponent(item.name)}', ${pos}, ${Number(item.screens) || 0}, '${encodeURIComponent(prize)}', '${encodeURIComponent(cleanCatTitle)}', '${resolvedPhone}', '${encodeURIComponent(item.seller || '')}')"
                                     style="margin-top:10px; width:100%; background:linear-gradient(135deg, #16a34a, #25d366); color:#052e16; border:none; border-radius:8px; padding:8px 10px; font-size:0.78rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 4px 12px rgba(37,211,102,0.25);"
-                                    title="Enviar aviso y recordatorio de fecha límite por WhatsApp">
-                                    <i class="fa-brands fa-whatsapp" style="font-size:0.95rem;"></i> ⏰ Avisar / Recordar Premio
+                                    title="${btnTitle}">
+                                    <i class="fa-brands fa-whatsapp" style="font-size:0.95rem;"></i> ${btnLabel}
                                 </button>` : ''}
                             </div>
                         `;

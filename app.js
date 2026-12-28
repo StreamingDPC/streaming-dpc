@@ -7487,26 +7487,39 @@ function formatNavPrizeBadges(prizeText) {
     }).join(' ');
 }
 
-function buildNavWhatsAppLink(userName, position, screens, prize, categoryTitle) {
-    const adminPhone = (storeConfig.whatsappNumber || '573155182545').replace(/\D/g, '');
+function buildNavWhatsAppLink(userName, position, screens, prize, categoryTitle, sellerName) {
+    let targetPhone = (storeConfig.whatsappNumber || '573155182545').replace(/\D/g, '');
+    let cleanSeller = String(sellerName || '').trim();
+    if (cleanSeller) {
+        const rawSellers = storeConfig.sellers || [];
+        const sellersArr = Array.isArray(rawSellers) ? rawSellers : Object.values(rawSellers || {});
+        const matchedSeller = sellersArr.find(s => s && String(s.name || '').trim().toLowerCase() === cleanSeller.toLowerCase());
+        if (matchedSeller && matchedSeller.whatsapp) {
+            let sPhone = String(matchedSeller.whatsapp).replace(/\D/g, '');
+            if (sPhone.length === 10 && sPhone.startsWith('3')) sPhone = '57' + sPhone;
+            if (sPhone) targetPhone = sPhone;
+        }
+    }
     const numPos = Number(position) || 1;
     const medal = numPos === 1 ? '🥇' : (numPos === 2 ? '🥈' : (numPos === 3 ? '🥉' : '🏅'));
+    const greeting = cleanSeller ? `¡Hola ${cleanSeller}!` : '¡Hola Streaming DPC!';
     const rawMsg =
-        `🎄✨ *¡Hola Streaming DPC!* ✨🎄\n` +
+        `🎄✨ *${greeting}* ✨🎄\n` +
         `${medal} Quiero *reclamar mi Premio Navideño 2026* (*#${numPos} Lugar*) dentro de la fecha establecida:\n\n` +
         `👤 *Nombre:* ${userName}\n` +
         `${medal} *Puesto:* *#${numPos} Lugar*\n` +
         `🏅 *Categoría:* ${categoryTitle}\n` +
+        (cleanSeller ? `👔 *Vendedor:* ${cleanSeller}\n` : '') +
         `📺 *Pantallas acumuladas en 2026:* *${screens} pantallas*\n` +
         `🎁 *Premio ganado:* *${prize}*\n\n` +
         `⏳ Solicito la entrega antes del cierre (*31 de diciembre · 11:59 PM*).\n` +
         `¡Muchas gracias por premiar mi fidelidad! 🙌🎉🚀`;
     if (typeof window.buildWhatsappUrl === 'function') {
-        return window.buildWhatsappUrl(adminPhone, rawMsg, false);
+        return window.buildWhatsappUrl(targetPhone, rawMsg, false);
     }
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
     const base = isMobile ? 'https://api.whatsapp.com/send' : 'https://web.whatsapp.com/send';
-    return `${base}?phone=${adminPhone}&text=${encodeURIComponent(rawMsg)}`;
+    return `${base}?phone=${targetPhone}&text=${encodeURIComponent(rawMsg)}`;
 }
 
 function isCurrentUserAdminForNavTest() {
@@ -7861,7 +7874,7 @@ ${isNavAdmin ? `
 
             let actionBtn = '';
             if (isWindowOpen && isWinner) {
-                const link = buildNavWhatsAppLink(item.name, pos, item.screens, prize, cat.title);
+                const link = buildNavWhatsAppLink(item.name, pos, item.screens, prize, cat.title, cat.key === 'reseller_client' ? item.seller : '');
                 actionBtn = `<a href="${link}" target="_blank" class="promo-nav-btn active">🎁 ¡Reclamar Premio!</a>`;
             } else if (isBeforeStart && isWinner) {
                 actionBtn = `<button class="promo-nav-btn locked" title="Se activa el 25 Dic a las 8:00 AM">🔒 Disponible 25 Dic (08:00 AM)</button>`;
