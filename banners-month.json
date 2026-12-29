@@ -8,6 +8,19 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 4 Ene",
+    "title": "La Condesa De Montecristo",
+    "desc": "Estreno exclusivo del 4 de Enero 2027 • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/2027/Enero/4/La Condesa de Montecristo.mp4",
+    "day": 4,
+    "month": "Enero",
+    "monthAbbr": "Ene",
+    "year": 2027,
+    "folder": "2027/Enero"
+  },
+  {
     "badge": "Estreno 2 Ene",
     "title": "Madoka Magica P1",
     "desc": "Estreno exclusivo del 2 de Enero 2027 • Streaming DPC",
