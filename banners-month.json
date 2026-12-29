@@ -74,6 +74,19 @@
   },
   {
     "badge": "Estreno 1 Ene",
+    "title": "Dexter Tfinal",
+    "desc": "Estreno exclusivo del 1 de Enero 2027 • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/2027/Enero/1/Dexter TFinal.mp4",
+    "day": 1,
+    "month": "Enero",
+    "monthAbbr": "Ene",
+    "year": 2027,
+    "folder": "2027/Enero"
+  },
+  {
+    "badge": "Estreno 1 Ene",
     "title": "El Gemelo",
     "desc": "Estreno exclusivo del 1 de Enero 2027 • Streaming DPC",
     "img": "",
