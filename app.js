@@ -7331,6 +7331,9 @@ async function loadNavRankings() {
 
     function processSale(s, defaultSeller) {
         if (!s || s.isPaid === false) return;
+        // Excluir cuentas de uso personal del admin (ej: "Aleni Admin", "2 Aleni Admin", "Jose Admin")
+        const rawClientNameCheck = String(s.clientName || s.profile || '').trim();
+        if (/\S+[\s\-_\(\[]+admin\b/i.test(rawClientNameCheck)) return;
         const cleanPhone = String(s.clientPhone || '').replace(/\D/g, '').replace(/^57/, '');
         const sId = s.id || s._saleId || '';
         const sProfile = (s.items && s.items[0] && (s.items[0].profile || s.items[0].email)) || s.email || '';

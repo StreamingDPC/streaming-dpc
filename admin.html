@@ -7348,6 +7348,22 @@
             });
         }
 
+        // Helper global: detecta clientes de uso personal del admin (ej: "Aleni Admin", "2 Aleni Admin", "Jose Admin")
+        // Cualquier nombre con "admin" después del nombre se excluye de estadísticas, rankings y sumas de totales.
+        window.isPersonalAdminClient = function (nameOrSale) {
+            if (!nameOrSale) return false;
+            let raw = '';
+            if (typeof nameOrSale === 'string') {
+                raw = nameOrSale;
+            } else if (typeof nameOrSale === 'object') {
+                raw = nameOrSale.clientName || nameOrSale.name || nameOrSale.profile || '';
+            }
+            if (typeof safeDecode === 'function') {
+                try { raw = safeDecode(raw); } catch (_) {}
+            }
+            return /\S+[\s\-_\(\[]+admin\b/i.test(String(raw || '').trim());
+        };
+
         async function loadMonthlySalesReport() {
             const reportDiv = document.getElementById('monthly-sales-report');
             if (!reportDiv) return;
@@ -7365,6 +7381,7 @@
                     const sellerSalesObj = sSales[sellerName];
                     Object.keys(sellerSalesObj).forEach(saleKey => {
                         const sale = sellerSalesObj[saleKey];
+                        if (window.isPersonalAdminClient && window.isPersonalAdminClient(sale)) return;
                         if (sale.isPaid !== false) {
                             const d = new Date(sale.date);
                             const monthKey = `${monthNames[d.getMonth()]} ${d.getFullYear()}`;
@@ -11375,6 +11392,7 @@
 
             function processStatSale(s) {
                 if (!s || s.isPaid === false) return;
+                if (window.isPersonalAdminClient && window.isPersonalAdminClient(s)) return;
                 const cleanPhone = String(s.clientPhone || '').replace(/\D/g, '').replace(/^57/, '');
                 const sId = s.id || s._saleId || '';
                 const sProfile = (s.items && s.items[0] && (s.items[0].profile || s.items[0].email)) || s.email || '';
@@ -11803,6 +11821,7 @@
 
             function proc(s, defaultSeller, fallbackPhone) {
                 if (!s || s.isPaid === false) return;
+                if (window.isPersonalAdminClient && window.isPersonalAdminClient(s)) return;
                 const cleanP = String(s.clientPhone || fallbackPhone || '').replace(/\D/g, '').replace(/^57/, '');
                 const sId = s.id || s._saleId || '';
                 const sProfile = (s.items && s.items[0] && (s.items[0].profile || s.items[0].email)) || s.email || '';
@@ -12424,12 +12443,13 @@
             // Ordenar por fecha desc
             filtered.sort((a, b) => b.dateMs - a.dateMs);
 
-            // Resumen 
-            const totalClient = allRecords.filter(r => r.source === 'clientSales').length;
-            const totalSeller = allRecords.filter(r => r.source === 'sellerSales').length;
+            // Resumen (excluye cuentas personales "* Admin" de las sumas financieras)
+            const isPersAdminRec = (r) => window.isPersonalAdminClient && window.isPersonalAdminClient(r && r.data);
+            const totalClient = allRecords.filter(r => r.source === 'clientSales' && !isPersAdminRec(r)).length;
+            const totalSeller = allRecords.filter(r => r.source === 'sellerSales' && !isPersAdminRec(r)).length;
             const totalDups = allRecords.filter(r => r.isDuplicate).length;
-            const sumClient = allRecords.filter(r => r.source === 'clientSales').reduce((a, r) => a + (r.data.total || 0), 0);
-            const sumSeller = allRecords.filter(r => r.source === 'sellerSales').reduce((a, r) => a + (r.data.total || 0), 0);
+            const sumClient = allRecords.filter(r => r.source === 'clientSales' && !isPersAdminRec(r)).reduce((a, r) => a + (r.data.total || 0), 0);
+            const sumSeller = allRecords.filter(r => r.source === 'sellerSales' && !isPersAdminRec(r)).reduce((a, r) => a + (r.data.total || 0), 0);
             summaryEl.innerHTML = `
                 <div onclick="document.getElementById('audit-source-filter').value='clientSales'; renderAuditoria();"
                     style="background:rgba(76,209,55,0.1); border:1px solid rgba(76,209,55,0.3); padding:12px; border-radius:10px; text-align:center; cursor:pointer; transition:all 0.2s;" 
@@ -12490,6 +12510,7 @@
                         <span style="color:#aaa;"> | 📅 ${dateStr}</span><br>
                         <span style="color:var(--text-primary); font-size:0.78rem;">📦 ${itemsStr}</span>
                         <span style="margin-left:10px; color:#4cd137; font-weight:bold;">$${(s.total || 0).toLocaleString()}</span>
+                        ${(window.isPersonalAdminClient && window.isPersonalAdminClient(s)) ? '<span style="background:rgba(168,85,247,0.18); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4); padding:1px 7px; border-radius:999px; font-size:0.7rem; font-weight:700; margin-left:8px;">🔒 Uso Personal · Excluido de totales</span>' : ''}
                         ${s.isPaid === false ? '<span style="color:#ff4d4d; font-size:0.75rem; margin-left:8px;">[NO PAGADO]</span>' : ''}
                     </div>
                     <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
@@ -12531,6 +12552,7 @@
                     Object.keys(salesMap).forEach(key => {
                         const s = salesMap[key];
                         if (s.isPaid === false) return;
+                        if (window.isPersonalAdminClient && window.isPersonalAdminClient(s)) return;
 
                         const sDate = new Date(s.date);
                         if ((isAllMonths || sDate.getMonth() === filterMonth) && sDate.getFullYear() === filterYear) {
@@ -12620,6 +12642,7 @@
                 }
 
                 salesArray.forEach(sale => {
+                    if (window.isPersonalAdminClient && window.isPersonalAdminClient(sale)) return;
                     if (sale.isPaid !== false) {
                         count++;
                         screensSold += (sale.items || []).length;
@@ -14462,6 +14485,7 @@
 
             function proc(s, defaultSeller, fallbackPhone) {
                 if (!s || s.isPaid === false) return;
+                if (window.isPersonalAdminClient && window.isPersonalAdminClient(s)) return;
                 const cleanP = String(s.clientPhone || fallbackPhone || '').replace(/\D/g, '').replace(/^57/, '');
                 const sId = s.id || s._saleId || '';
                 const sProfile = (s.items && s.items[0] && (s.items[0].profile || s.items[0].email)) || s.email || '';
@@ -16557,11 +16581,13 @@
                 </div>
             `;
 
+            const isPersonalUse = (window.isPersonalAdminClient && (window.isPersonalAdminClient(sale) || window.isPersonalAdminClient(clientObj && clientObj.name)));
             saleCard.innerHTML = `
-                <div style="display:flex; justify-content:space-between; margin-bottom: 0.3rem;">
+                <div style="display:flex; justify-content:space-between; margin-bottom: 0.3rem; flex-wrap:wrap; gap:6px; align-items:center;">
                     <span style="font-size: 0.85rem; color:#ccc; display:flex; align-items:center; gap:8px;">
                         <input type="checkbox" class="client-sale-checkbox" value="${clientObj.phone}|${sale.id}" style="cursor:pointer; width:16px; height:16px;">
                         ${new Date(sale.date).toLocaleDateString()}
+                        ${isPersonalUse ? '<span style="background:rgba(168,85,247,0.18); color:#d8b4fe; border:1px solid rgba(168,85,247,0.45); padding:2px 8px; border-radius:999px; font-size:0.7rem; font-weight:700;" title="Excluido automáticamente de estadísticas, rankings y sumas de totales">🔒 Uso Personal (Excluido)</span>' : ''}
                     </span>
                     <span style="background:${statusColor}; color:white; padding: 2px 6px; border-radius: 6px; font-size: 0.75rem; font-weight:bold; margin-left: auto;">
                         ${!isExpired ? `Vence en ${daysLeft} días` : 'Vencida'}
@@ -23988,6 +24014,38 @@
             return null;
         }
 
+        function parseExcelCellDate(formattedStr, rawVal, isEnd = false, startRefMs = null) {
+            const now = new Date();
+            if (rawVal instanceof Date && !isNaN(rawVal.getTime())) {
+                const adj = new Date(rawVal.getTime() + 6 * 3600000);
+                let year = adj.getFullYear();
+                const month = adj.getMonth();
+                const day = adj.getDate();
+
+                if (isEnd) {
+                    if (year > now.getFullYear()) {
+                        return new Date(year, month, day, 23, 59, 59, 999).getTime();
+                    }
+                    const hasExplicitYearInText = /\b20\d{2}\b/.test(String(formattedStr || ''));
+                    const candidateMs = new Date(year, month, day, 23, 59, 59, 999).getTime();
+                    if (!hasExplicitYearInText) {
+                        if (startRefMs) {
+                            const sDate = new Date(startRefMs);
+                            if (candidateMs < startRefMs && (month < sDate.getMonth() || (month === sDate.getMonth() && day < sDate.getDate()))) {
+                                year = Math.max(now.getFullYear(), sDate.getFullYear()) + 1;
+                            }
+                        } else if (candidateMs < now.getTime() - 45 * 86400000) {
+                            year = now.getFullYear() + 1;
+                        }
+                    }
+                    return new Date(year, month, day, 23, 59, 59, 999).getTime();
+                } else if (year > now.getFullYear()) {
+                    return new Date(year, month, day, 12, 0, 0, 0).getTime();
+                }
+            }
+            return parseExcelDateStr(formattedStr, isEnd, startRefMs);
+        }
+
         function sameDate(t1, t2) {
             if (!t1 || !t2) return false;
             const d1 = new Date(Number(t1) || t1);
@@ -24094,6 +24152,7 @@
                     if (!actualName) continue;
 
                     const rows = XLSX.utils.sheet_to_json(wb.Sheets[actualName], { header: 1, raw: false, defval: '' });
+                    const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[actualName], { header: 1, raw: true, defval: '' });
                     let currentAccountEmail = '';
                     let currentAccountPass = '';
                     let headerCols = null;
@@ -24155,6 +24214,8 @@
                         const rawPinCol = headerCols.pinIdx !== -1 ? r[headerCols.pinIdx] : '';
                         const fecha = headerCols.fechaIdx !== -1 ? r[headerCols.fechaIdx] : '';
                         const fin = headerCols.finIdx !== -1 ? r[headerCols.finIdx] : '';
+                        const rawFecha = (headerCols.fechaIdx !== -1 && rawRows[i]) ? rawRows[i][headerCols.fechaIdx] : null;
+                        const rawFin = (headerCols.finIdx !== -1 && rawRows[i]) ? rawRows[i][headerCols.finIdx] : null;
 
                         // El Nombre de Perfil es el valor de la columna 'cliente' del Excel
                         const profileName = clientName.trim();
@@ -24207,8 +24268,8 @@
                             profilePin,
                             fecha,
                             fin,
-                            startMs: parseExcelDateStr(fecha, false),
-                            expMs: parseExcelDateStr(fin, true, parseExcelDateStr(fecha, false))
+                            startMs: parseExcelCellDate(fecha, rawFecha, false),
+                            expMs: parseExcelCellDate(fin, rawFin, true, parseExcelCellDate(fecha, rawFecha, false))
                         });
                     }
                 }

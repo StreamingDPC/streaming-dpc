@@ -229,6 +229,41 @@ function parseExcelDateStr(dateStr, isEnd = false, startRefMs = null) {
     return null;
 }
 
+function parseExcelCellDate(formattedStr, rawVal, isEnd = false, startRefMs = null) {
+    const now = new Date();
+    if (rawVal instanceof Date && !isNaN(rawVal.getTime())) {
+        // Compensar posibles desviaciones de segundos/UTC-5 en fechas seriales de Excel (+6h)
+        const adj = new Date(rawVal.getTime() + 6 * 3600000);
+        let year = adj.getFullYear();
+        const month = adj.getMonth();
+        const day = adj.getDate();
+
+        if (isEnd) {
+            if (year > now.getFullYear()) {
+                // Año futuro explícito en Excel (ej: 30-dic-2027, 2028...) -> respetar siempre
+                return new Date(year, month, day, 23, 59, 59, 999).getTime();
+            }
+            const hasExplicitYearInText = /\b20\d{2}\b/.test(String(formattedStr || ''));
+            let candidateMs = new Date(year, month, day, 23, 59, 59, 999).getTime();
+            if (!hasExplicitYearInText) {
+                if (startRefMs) {
+                    const sDate = new Date(startRefMs);
+                    if (candidateMs < startRefMs && (month < sDate.getMonth() || (month === sDate.getMonth() && day < sDate.getDate()))) {
+                        year = Math.max(now.getFullYear(), sDate.getFullYear()) + 1;
+                    }
+                } else if (candidateMs < now.getTime() - 45 * 86400000) {
+                    year = now.getFullYear() + 1;
+                }
+            }
+            return new Date(year, month, day, 23, 59, 59, 999).getTime();
+        } else if (year > now.getFullYear()) {
+            // Fecha de inicio explícita en año futuro (ej: 2027) -> respetar
+            return new Date(year, month, day, 12, 0, 0, 0).getTime();
+        }
+    }
+    return parseExcelDateStr(formattedStr, isEnd, startRefMs);
+}
+
 function sameDate(t1, t2) {
     if (!t1 || !t2) return false;
     const d1 = new Date(Number(t1) || t1);
@@ -624,6 +659,7 @@ function parseWorkbookFromBuffer(buffer) {
         if (!actualName) continue;
 
         const rows = XLSX.utils.sheet_to_json(wb.Sheets[actualName], { header: 1, raw: false, defval: '' });
+        const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[actualName], { header: 1, raw: true, defval: '' });
 
         let currentAccountEmail = '';
         let currentAccountPass = '';
@@ -691,6 +727,8 @@ function parseWorkbookFromBuffer(buffer) {
             const rawPinCol = headerCols.pinIdx !== -1 ? r[headerCols.pinIdx] : '';
             const fecha = headerCols.fechaIdx !== -1 ? r[headerCols.fechaIdx] : '';
             const fin = headerCols.finIdx !== -1 ? r[headerCols.finIdx] : '';
+            const rawFecha = (headerCols.fechaIdx !== -1 && rawRows[i]) ? rawRows[i][headerCols.fechaIdx] : null;
+            const rawFin = (headerCols.finIdx !== -1 && rawRows[i]) ? rawRows[i][headerCols.finIdx] : null;
 
             // El Nombre de Perfil en la plataforma es el valor de la columna 'cliente' del Excel
             const profileName = clientName.trim();
@@ -746,8 +784,8 @@ function parseWorkbookFromBuffer(buffer) {
                 profilePin,
                 fecha,
                 fin,
-                startMs: parseExcelDateStr(fecha, false),
-                expMs: parseExcelDateStr(fin, true, parseExcelDateStr(fecha, false))
+                startMs: parseExcelCellDate(fecha, rawFecha, false),
+                expMs: parseExcelCellDate(fin, rawFin, true, parseExcelCellDate(fecha, rawFecha, false))
             });
         }
     }
