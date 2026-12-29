@@ -203,6 +203,19 @@
     "folder": "2027/Enero"
   },
   {
+    "badge": "Estreno 1 Ene",
+    "title": "Yellowjackets Ep 7 Al 10",
+    "desc": "Estreno exclusivo del 1 de Enero 2027 • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/2027/Enero/1/Yellowjackets  ep 7 al 10.mp4",
+    "day": 1,
+    "month": "Enero",
+    "monthAbbr": "Ene",
+    "year": 2027,
+    "folder": "2027/Enero"
+  },
+  {
     "badge": "Estreno 31 Dic",
     "title": "Countdown Concert",
     "desc": "Estreno exclusivo del 31 de Diciembre 2026 • Streaming DPC",
