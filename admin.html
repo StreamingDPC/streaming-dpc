@@ -4645,7 +4645,7 @@
                 </span>
             </div>
             <p style="color:#cbd5e1; font-size:0.84rem; line-height:1.45; margin:0 0 1rem 0;">
-                Cada imagen de <strong>Combo 1 a Combo 15</strong> se asignará automáticamente a sus versiones de <strong>1 Mes, 2 Meses y 3 Meses</strong> en <em>Promociones del Mes</em> (sin modificar ningún precio, nombre ni stock).
+                Cada imagen de <strong>Combo 1 a Combo 15</strong> se asignará automáticamente a sus versiones de <strong>1 Mes, 2 Meses y 3 Meses</strong> en <em>Promociones del Mes</em>, actualizando además sus <strong>precios exactos de Enero 2027</strong> tal como figuran en cada imagen.
             </p>
 
             <!-- Barra de fuente (Enero 2027 pre-empaquetado o Carpeta de otro mes) -->
@@ -4662,6 +4662,15 @@
                     </button>
                 </div>
                 <span id="promo-img-2027-summary" style="font-size:0.8rem; color:#6ee7b7; font-weight:700;"></span>
+            </div>
+
+            <!-- Opción para aplicar precios exactos de la imagen -->
+            <div id="promo-img-2027-price-opt-wrap" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.35); border-radius:10px; padding:9px 12px; margin-bottom:12px;">
+                <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; color:#a7f3d0; font-size:0.82rem; font-weight:700;">
+                    <input type="checkbox" id="promo-img-2027-apply-prices-chk" checked onchange="window._renderPromosEnero2027Preview()" style="width:16px; height:16px; cursor:pointer;">
+                    💰 Actualizar automáticamente los precios (1M, 2M y 3M) exactamente como aparecen en cada imagen
+                </label>
+                <span style="font-size:0.74rem; color:#6ee7b7;">(Cliente + Vendedor · respeta el margen oficial)</span>
             </div>
 
             <!-- Barra de progreso -->
@@ -9540,6 +9549,24 @@
         // ── Módulo: Subir Imágenes Promociones Enero 2027 (y cualquier carpeta mensual) ──
         window._promoImages2027Pack = null;
 
+        // Tabla exacta de precios impresos en las imágenes de Promociones Enero 2027 (1M, 2M y 3M)
+        window.PROMOS_ENERO_2027_EXACT_PRICES = {
+            1:  { prices: { 1: 74000, 2: 142000, 3: 210000 }, sellerPrices: { 1: 62000, 2: 118000, 3: 180000 } },
+            2:  { prices: { 1: 77000, 2: 148000, 3: 219000 }, sellerPrices: { 1: 65000, 2: 124000, 3: 189000 } },
+            3:  { prices: { 1: 65000, 2: 125000, 3: 185000 }, sellerPrices: { 1: 55000, 2: 105000, 3: 160000 } },
+            4:  { prices: { 1: 77000, 2: 148000, 3: 219000 }, sellerPrices: { 1: 65000, 2: 124000, 3: 189000 } },
+            5:  { prices: { 1: 68000, 2: 131000, 3: 194000 }, sellerPrices: { 1: 58000, 2: 116000, 3: 169000 } },
+            6:  { prices: { 1: 56000, 2: 108000, 3: 160000 }, sellerPrices: { 1: 48000, 2: 92000,  3: 140000 } },
+            7:  { prices: { 1: 51000, 2: 98000,  3: 145000 }, sellerPrices: { 1: 43000, 2: 82000,  3: 125000 } },
+            8:  { prices: { 1: 49000, 2: 94000,  3: 139000 }, sellerPrices: { 1: 41000, 2: 78000,  3: 119000 } },
+            9:  { prices: { 1: 38000, 2: 73000,  3: 108000 }, sellerPrices: { 1: 32000, 2: 61000,  3: 93000  } },
+            10: { prices: { 1: 42000, 2: 81000,  3: 120000 }, sellerPrices: { 1: 36000, 2: 69000,  3: 105000 } },
+            11: { prices: { 1: 43000, 2: 83000,  3: 123000 }, sellerPrices: { 1: 37000, 2: 71000,  3: 108000 } },
+            12: { prices: { 1: 36000, 2: 69000,  3: 102000 }, sellerPrices: { 1: 30000, 2: 57000,  3: 87000  } },
+            14: { prices: { 1: 42000, 2: 81000,  3: 120000 }, sellerPrices: { 1: 36000, 2: 69000,  3: 105000 } },
+            15: { prices: { 1: 47000, 2: 91000,  3: 135000 }, sellerPrices: { 1: 42000, 2: 83000,  3: 123000 } }
+        };
+
         function _getProductPromoComboNumber(p) {
             if (!p || p.category !== 'promociones') return null;
             const hay = `${p.brand || ''} ${p.name || ''} ${p.desc || ''}`;
@@ -9560,8 +9587,22 @@
                 if (!entry || !entry.image) return;
                 if (!matchedByCombo[cNum]) matchedByCombo[cNum] = [];
                 const m = Number(p.months) || (/\b3\s*mes/i.test(p.name || '') ? 3 : (/\b2\s*mes/i.test(p.name || '') ? 2 : 1));
-                matchedByCombo[cNum].push({ idx, name: p.name || '', months: m });
-                tasks.push({ idx, combo: cNum, months: m, name: p.name || '', image: entry.image, file: entry.file || '' });
+                const priceSpec = entry.prices ? entry : (pack.month === 'Enero 2027' ? window.PROMOS_ENERO_2027_EXACT_PRICES[cNum] : null);
+                const newPrice = (priceSpec && priceSpec.prices && priceSpec.prices[String(m)]) ? Number(priceSpec.prices[String(m)]) : null;
+                const newSellerPrice = (priceSpec && priceSpec.sellerPrices && priceSpec.sellerPrices[String(m)]) ? Number(priceSpec.sellerPrices[String(m)]) : null;
+                matchedByCombo[cNum].push({ idx, name: p.name || '', months: m, oldPrice: Number(p.price) || 0, newPrice, newSellerPrice });
+                tasks.push({
+                    idx,
+                    combo: cNum,
+                    months: m,
+                    name: p.name || '',
+                    image: entry.image,
+                    file: entry.file || '',
+                    oldPrice: Number(p.price) || 0,
+                    oldSellerPrice: Number(p.sellerPrice || p.price) || 0,
+                    newPrice,
+                    newSellerPrice
+                });
             });
 
             return { matchedByCombo, tasks };
@@ -9608,11 +9649,17 @@
                 }
             }
 
+            const applyPricesChk = document.getElementById('promo-img-2027-apply-prices-chk');
+            const applyPricesWrap = document.getElementById('promo-img-2027-price-opt-wrap');
+            const hasAnyPrices = tasks.some(t => t.newPrice && t.newPrice > 0);
+            if (applyPricesWrap) applyPricesWrap.style.display = hasAnyPrices ? 'flex' : 'none';
+            const willApplyPrices = hasAnyPrices && (!applyPricesChk || applyPricesChk.checked);
+
             if (applyBtn) {
                 applyBtn.disabled = tasks.length === 0;
                 applyBtn.style.opacity = tasks.length === 0 ? '0.55' : '1';
                 applyBtn.style.cursor = tasks.length === 0 ? 'not-allowed' : 'pointer';
-                applyBtn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> SUBIR IMÁGENES ${monthLabel.toUpperCase()} (${tasks.length} productos)`;
+                applyBtn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> SUBIR IMÁGENES${willApplyPrices ? ' + PRECIOS' : ''} ${monthLabel.toUpperCase()} (${tasks.length} prod.)`;
             }
 
             grid.innerHTML = sortedNums.map(num => {
@@ -9620,6 +9667,12 @@
                 const matches = (matchedByCombo[num] || []).sort((a, b) => a.months - b.months);
                 const monthsTags = matches.map(m => `${m.months}M`).join(' · ');
                 const isMatched = matches.length > 0;
+                const priceSpec = entry.prices ? entry : (monthLabel === 'Enero 2027' ? window.PROMOS_ENERO_2027_EXACT_PRICES[num] : null);
+                const pricesLine = (priceSpec && priceSpec.prices)
+                    ? `<div style="font-size:0.68rem; color:#4ade80; font-weight:700; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.3); border-radius:6px; padding:3px 5px; text-align:center;">
+                        1M $${(priceSpec.prices['1']||0).toLocaleString()} · 2M $${(priceSpec.prices['2']||0).toLocaleString()} · 3M $${(priceSpec.prices['3']||0).toLocaleString()}
+                       </div>`
+                    : '';
                 return `
                     <div style="background:rgba(15,23,42,0.85); border:1px solid ${isMatched ? 'rgba(56,189,248,0.35)' : 'rgba(255,255,255,0.1)'}; border-radius:10px; padding:8px; display:flex; flex-direction:column; gap:6px; opacity:${isMatched ? '1' : '0.55'};">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -9629,6 +9682,7 @@
                             </span>
                         </div>
                         <img src="${entry.image}" alt="Combo ${num}" style="width:100%; height:105px; object-fit:cover; border-radius:7px; background:#020617; border:1px solid rgba(255,255,255,0.08);">
+                        ${pricesLine}
                         <div style="font-size:0.68rem; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${entry.file || ''}">
                             ${entry.file || `Combo ${num}`}
                         </div>
@@ -9743,10 +9797,14 @@
                 return alert('No se encontraron productos de "Promociones del Mes" coincidentes con COMBO 1..15.');
             }
             const monthLabel = pack.month || 'Enero 2027';
+            const applyPricesChk = document.getElementById('promo-img-2027-apply-prices-chk');
+            const applyPrices = Boolean(tasks.some(t => t.newPrice && t.newPrice > 0) && (!applyPricesChk || applyPricesChk.checked));
             const ok = confirm(
-                `🎆 ¿Subir y aplicar ahora las nuevas imágenes de Promociones (${monthLabel})?\n\n` +
+                `🎆 ¿Subir y aplicar ahora las nuevas imágenes${applyPrices ? ' y precios exactos' : ''} de Promociones (${monthLabel})?\n\n` +
                 `• Se actualizarán ${tasks.length} productos (Combo 1 al 15 en sus versiones de 1, 2 y 3 meses).\n` +
-                `• Solo se reemplaza la imagen (no se altera ningún precio, nombre ni stock).`
+                (applyPrices
+                    ? `• Se actualizará la imagen + precio Cliente y Vendedor exactamente como figura en cada imagen.`
+                    : `• Solo se reemplaza la imagen (no se altera ningún precio, nombre ni stock).`)
             );
             if (!ok) return;
 
@@ -9766,26 +9824,41 @@
             } catch (_) {}
 
             let updated = 0;
+            let pricesUpdated = 0;
             let failed = 0;
 
             for (let i = 0; i < tasks.length; i++) {
                 const t = tasks[i];
+                const patchObj = { image: t.image };
+                if (applyPrices && t.newPrice && t.newPrice > 0) {
+                    patchObj.price = t.newPrice;
+                    if (t.newSellerPrice && t.newSellerPrice > 0) {
+                        patchObj.sellerPrice = t.newSellerPrice;
+                    }
+                }
                 try {
                     if (token) {
-                        const url = `https://streamingdpc-7e7fa-default-rtdb.firebaseio.com/products/${t.idx}/image.json?auth=${token}`;
+                        const url = `https://streamingdpc-7e7fa-default-rtdb.firebaseio.com/products/${t.idx}.json?auth=${token}`;
                         const resp = await fetch(url, {
-                            method: 'PUT',
+                            method: 'PATCH',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(t.image)
+                            body: JSON.stringify(patchObj)
                         });
                         if (!resp.ok) throw new Error('HTTP ' + resp.status);
                     } else if (typeof db !== 'undefined') {
-                        await db.ref(`products/${t.idx}/image`).set(t.image);
+                        await db.ref(`products/${t.idx}`).update(patchObj);
                     } else {
                         throw new Error('Firebase no disponible');
                     }
                     if (dynamicProducts[t.idx]) {
                         dynamicProducts[t.idx].image = t.image;
+                        if (patchObj.price !== undefined) {
+                            dynamicProducts[t.idx].price = patchObj.price;
+                            pricesUpdated++;
+                        }
+                        if (patchObj.sellerPrice !== undefined) {
+                            dynamicProducts[t.idx].sellerPrice = patchObj.sellerPrice;
+                        }
                     }
                     updated++;
                 } catch (err) {
@@ -9810,8 +9883,9 @@
             window._renderPromosEnero2027Preview();
 
             alert(
-                `🎉 ¡Imágenes de Promociones (${monthLabel}) actualizadas con éxito!\n\n` +
-                `• Productos actualizados (1M, 2M y 3M): ${updated}\n` +
+                `🎉 ¡Promociones (${monthLabel}) actualizadas con éxito!\n\n` +
+                `• Imágenes actualizadas (1M, 2M y 3M): ${updated}\n` +
+                (applyPrices ? `• Precios exactos de imagen aplicados: ${pricesUpdated}\n` : '') +
                 `• Errores: ${failed}`
             );
         };
@@ -9971,6 +10045,19 @@
                     if (!anyTracked) return;
                     newPrice = Math.max(1000, oldPrice + deltaCli1M * months);
                     newSeller = Math.max(1000, oldSeller + deltaVend1M * months);
+
+                    // Si es Promociones del Mes (Combo 1 al 15), respetar SIEMPRE los precios exactos impresos en las imágenes de Enero 2027
+                    if (p.category === 'promociones' && window.PROMOS_ENERO_2027_EXACT_PRICES) {
+                        const cNum = _getProductPromoComboNumber(p);
+                        const exact = cNum ? window.PROMOS_ENERO_2027_EXACT_PRICES[cNum] : null;
+                        if (exact && exact.prices && exact.prices[months]) {
+                            newPrice = exact.prices[months];
+                        }
+                        if (exact && exact.sellerPrices && exact.sellerPrices[months]) {
+                            newSeller = exact.sellerPrices[months];
+                        }
+                    }
+
                     if (allHaveCost && sumNewCost1M > 0) {
                         newCost = sumNewCost1M * months;
                     }
