@@ -11,8 +11,8 @@
     <link rel="stylesheet" href="style.css?v=3.9.94">
     <link rel="stylesheet" href="promo-floating.css?v=1.0.1">
     <script src="promo-floating.js?v=1.0.0" defer></script>
-    <link rel="stylesheet" href="santa-fly.css?v=1.0.0">
-    <script src="santa-fly.js?v=1.0.1" defer></script>
+    <link rel="stylesheet" href="santa-fly.css?v=2.0.0">
+    <script src="santa-fly.js?v=2.0.0" defer></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -925,31 +925,49 @@
                 </button>
             </div>
 
-            <!-- CONTROL DE ANIMACIÓN NAVIDEÑA: SANTA VOLANDO CON REGALOS -->
-            <div class="admin-form" style="background: linear-gradient(145deg, rgba(220, 38, 38, 0.12), rgba(251, 191, 36, 0.08)); border: 1px solid rgba(251, 191, 36, 0.45); border-radius: 16px; margin-bottom: 1.5rem;">
+            <!-- CONTROL DE ANIMACIÓN FLOTANTE DE CAMPAÑA (NAVIDAD · AÑO NUEVO · PROMOS · PERSONALIZADO) -->
+            <div class="admin-form" style="background: linear-gradient(145deg, rgba(16, 185, 129, 0.10), rgba(251, 191, 36, 0.08)); border: 1px solid rgba(251, 191, 36, 0.45); border-radius: 16px; margin-bottom: 1.5rem;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom: 1rem;">
                     <div>
-                        <h3 style="color: #fde68a; margin: 0 0 4px 0;"><i class="fa-solid fa-sleigh" style="color:#ef4444;"></i> 🎅 Animación Navideña: Santa Volando con Regalos</h3>
-                        <p style="font-size:0.84rem; color:#cbd5e1; margin:0;">Santa cruza suavemente por la parte superior soltando regalitos y con sonido navideño suave. Es 100% transparente a los clics (nunca tapa ni bloquea compras) y se pausa sola cuando se abre el carrito o la ruleta.</p>
+                        <h3 style="color: #fde68a; margin: 0 0 4px 0;"><i class="fa-solid fa-sparkles" style="color:#fbbf24;"></i> 🎆 Animación Flotante de Campaña (Navidad · Año Nuevo · Promociones)</h3>
+                        <p style="font-size:0.84rem; color:#cbd5e1; margin:0;">Elige el estilo que quieras mostrar volando en la parte superior de tu tienda: <strong>Año Nuevo 2027</strong> (con cohetes, fuegos artificiales y música festiva), <strong>Navidad</strong> (Santa + regalos), <strong>Descuentos Flash</strong> o cualquier <strong>Publicidad Personalizada</strong>. 100% transparente a los clics.</p>
                     </div>
-                    <button type="button" onclick="previewAdminSantaFly()" style="background: linear-gradient(135deg, #ef4444, #f59e0b); color:#fff; border:none; padding: 0.6rem 1.1rem; border-radius: 10px; font-weight: 800; cursor: pointer; display:inline-flex; align-items:center; gap:6px; box-shadow: 0 4px 14px rgba(239,68,68,0.35);">
+                    <button type="button" onclick="previewAdminSantaFly()" style="background: linear-gradient(135deg, #f59e0b, #ef4444); color:#fff; border:none; padding: 0.6rem 1.15rem; border-radius: 10px; font-weight: 800; cursor: pointer; display:inline-flex; align-items:center; gap:6px; box-shadow: 0 4px 14px rgba(245,158,11,0.35);">
                         <i class="fa-solid fa-wand-magic-sparkles"></i> Probar Vuelo Ahora
                     </button>
                 </div>
 
                 <div class="form-grid">
                     <div class="form-col">
-                        <label>Estado de la Animación de Santa</label>
+                        <label>Estado de la Animación</label>
                         <select id="conf-santaFlyEnabled">
                             <option value="true">🟢 Activa / Encendida</option>
                             <option value="false">🔴 Apagada (Desactivada)</option>
                         </select>
                     </div>
                     <div class="form-col">
-                        <label>Sonido Navideño (Cascabeles + Jingle Bells)</label>
+                        <label>Estilo / Campaña Activa</label>
+                        <select id="conf-santaFlyTheme" onchange="onAdminSantaFlyThemeChange(this.value)">
+                            <option value="anonuevo">🎆 Año Nuevo 2027 (Cohetes + Fuegos Artificiales + Música)</option>
+                            <option value="navidad">🎅 Navidad (Santa Volando + Regalos + Jingle Bells)</option>
+                            <option value="descuentos">🔥 Descuentos / Promo Flash (Banner Neón + Fanfarria)</option>
+                            <option value="personalizado">🎨 Publicidad Personalizada (Cualquier Evento / Oferta)</option>
+                        </select>
+                    </div>
+                    <div class="form-col">
+                        <label>Sonido de la Animación</label>
                         <select id="conf-santaFlySound">
-                            <option value="true">🔔 Con Sonido Navideño</option>
+                            <option value="true">🔊 Con Sonido Activo</option>
                             <option value="false">🔇 Silenciado</option>
+                        </select>
+                    </div>
+                    <div class="form-col">
+                        <label>Estilo de Audio</label>
+                        <select id="conf-santaFlySoundStyle">
+                            <option value="auto">✨ Automático según el tema elegido</option>
+                            <option value="anonuevo">🎆 Cohetes + Explosiones + Música Año Nuevo</option>
+                            <option value="navidad">🔔 Cascabeles + Jingle Bells (Navideño)</option>
+                            <option value="promo">🎺 Fanfarria Alegre de Promociones / Descuentos</option>
                         </select>
                     </div>
                     <div class="form-col">
@@ -958,12 +976,64 @@
                     </div>
                     <div class="form-col">
                         <label>Duración cruzando pantalla (Segundos)</label>
-                        <input type="number" id="conf-santaFlyDurationSec" min="6" max="22" value="11">
+                        <input type="number" id="conf-santaFlyDurationSec" min="6" max="25" value="14">
                     </div>
                 </div>
 
-                <button type="button" class="save-btn" onclick="saveConfig()" style="margin-top: 1rem; background: linear-gradient(135deg, #b91c1c, #f59e0b); color:#fff; font-weight:800;">
-                    <i class="fa-solid fa-floppy-disk"></i> Guardar Animación de Santa
+                <!-- Panel de personalización visual para cualquier campaña -->
+                <div style="margin-top: 1rem; padding: 12px 14px; border-radius: 12px; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255, 255, 255, 0.1);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom: 10px;">
+                        <strong style="color:#7dd3fc; font-size:0.86rem;"><i class="fa-solid fa-sliders"></i> Personalizar Texto, Imagen, Color y Partículas</strong>
+                        <small style="color:#94a3b8; font-size:0.75rem;">Si cargas una imagen se muestra tu diseño; si la dejas vacía se muestra la tarjeta neón con tu texto.</small>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-col">
+                            <label>Título Principal (si usas tarjeta de texto)</label>
+                            <input type="text" id="conf-santaFlyTitle" placeholder="Ej: ¡Súper Descuentos Enero 2027!">
+                        </div>
+                        <div class="form-col">
+                            <label>Subtítulo / Mensaje</label>
+                            <input type="text" id="conf-santaFlySubtitle" placeholder="Ej: Combos desde $10.000 · ¡Aprovecha hoy!">
+                        </div>
+                        <div class="form-col">
+                            <label>Etiqueta / Badge Superior</label>
+                            <input type="text" id="conf-santaFlyBadge" placeholder="Ej: 🔥 -15% HOY · 🎆 2027">
+                        </div>
+                        <div class="form-col">
+                            <label>Emojis que caen (separados por coma)</label>
+                            <input type="text" id="conf-santaFlyEmojis" placeholder="Ej: 🎆,🎇,🥂,🎉,✨,🎊">
+                        </div>
+                        <div class="form-col">
+                            <label>Color de Brillo / Acento</label>
+                            <div style="display:flex; gap:8px; align-items:center;">
+                                <input type="color" id="conf-santaFlyColor" value="#fbbf24" style="width:48px; height:38px; padding:2px; border-radius:8px; cursor:pointer;">
+                                <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                                    <button type="button" onclick="document.getElementById('conf-santaFlyColor').value='#fbbf24'" style="width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:#fbbf24;cursor:pointer;" title="Dorado Año Nuevo"></button>
+                                    <button type="button" onclick="document.getElementById('conf-santaFlyColor').value='#ef4444'" style="width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:#ef4444;cursor:pointer;" title="Rojo Promo / Navidad"></button>
+                                    <button type="button" onclick="document.getElementById('conf-santaFlyColor').value='#38bdf8'" style="width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:#38bdf8;cursor:pointer;" title="Cian Streaming DPC"></button>
+                                    <button type="button" onclick="document.getElementById('conf-santaFlyColor').value='#10b981'" style="width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:#10b981;cursor:pointer;" title="Verde Oferta"></button>
+                                    <button type="button" onclick="document.getElementById('conf-santaFlyColor').value='#a855f7'" style="width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:#a855f7;cursor:pointer;" title="Morado VIP"></button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-col">
+                            <label>Imagen Personalizada (Opcional · PNG/WebP/URL)</label>
+                            <div style="display:flex; gap:6px; align-items:center;">
+                                <input type="text" id="conf-santaFlyCustomImage" placeholder="Vacío = imagen del tema o tarjeta de texto" style="flex:1;">
+                                <input type="file" id="conf-santaFlyImageFile" accept="image/*" style="display:none;" onchange="handleAdminSantaFlyImageUpload(this)">
+                                <button type="button" onclick="document.getElementById('conf-santaFlyImageFile').click()" style="background:rgba(56,189,248,0.18); border:1px solid #38bdf8; color:#7dd3fc; padding:7px 10px; border-radius:8px; cursor:pointer; font-weight:700; font-size:0.78rem; white-space:nowrap;" title="Subir imagen desde tu PC">
+                                    <i class="fa-solid fa-upload"></i> Subir
+                                </button>
+                                <button type="button" onclick="document.getElementById('conf-santaFlyCustomImage').value='';" style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4); color:#fca5a5; padding:7px 9px; border-radius:8px; cursor:pointer; font-weight:700; font-size:0.78rem;" title="Limpiar imagen">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" class="save-btn" onclick="saveConfig()" style="margin-top: 1rem; background: linear-gradient(135deg, #10b981, #f59e0b); color:#052e16; font-weight:900;">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Animación de Campaña
                 </button>
             </div>
 
@@ -7925,9 +7995,17 @@
                 if (typeof updateFloatingPromoAdminPreview === 'function') updateFloatingPromoAdminPreview();
 
                 if (document.getElementById('conf-santaFlyEnabled')) document.getElementById('conf-santaFlyEnabled').value = storeConfig.santaFlyEnabled === false ? 'false' : 'true';
+                if (document.getElementById('conf-santaFlyTheme')) document.getElementById('conf-santaFlyTheme').value = storeConfig.santaFlyTheme || 'navidad';
                 if (document.getElementById('conf-santaFlySound')) document.getElementById('conf-santaFlySound').value = storeConfig.santaFlySound === false ? 'false' : 'true';
+                if (document.getElementById('conf-santaFlySoundStyle')) document.getElementById('conf-santaFlySoundStyle').value = storeConfig.santaFlySoundStyle || 'auto';
                 if (document.getElementById('conf-santaFlyIntervalSec')) document.getElementById('conf-santaFlyIntervalSec').value = storeConfig.santaFlyIntervalSec || 75;
-                if (document.getElementById('conf-santaFlyDurationSec')) document.getElementById('conf-santaFlyDurationSec').value = storeConfig.santaFlyDurationSec || 11;
+                if (document.getElementById('conf-santaFlyDurationSec')) document.getElementById('conf-santaFlyDurationSec').value = storeConfig.santaFlyDurationSec || 12;
+                if (document.getElementById('conf-santaFlyTitle')) document.getElementById('conf-santaFlyTitle').value = storeConfig.santaFlyTitle || '';
+                if (document.getElementById('conf-santaFlySubtitle')) document.getElementById('conf-santaFlySubtitle').value = storeConfig.santaFlySubtitle || '';
+                if (document.getElementById('conf-santaFlyBadge')) document.getElementById('conf-santaFlyBadge').value = storeConfig.santaFlyBadge || '';
+                if (document.getElementById('conf-santaFlyEmojis')) document.getElementById('conf-santaFlyEmojis').value = storeConfig.santaFlyEmojis || '';
+                if (document.getElementById('conf-santaFlyColor')) document.getElementById('conf-santaFlyColor').value = storeConfig.santaFlyColor || '#fbbf24';
+                if (document.getElementById('conf-santaFlyCustomImage')) document.getElementById('conf-santaFlyCustomImage').value = storeConfig.santaFlyCustomImage || '';
 
                 if (document.getElementById('conf-clientPromoDiscount')) document.getElementById('conf-clientPromoDiscount').value = storeConfig.clientPromoDiscount || 0;
                 if (document.getElementById('conf-clientPromoLimit')) document.getElementById('conf-clientPromoLimit').value = storeConfig.clientPromoLimit || 0;
@@ -8256,9 +8334,17 @@
                 if (document.getElementById('conf-floatingPromoImage')) storeConfig.floatingPromoImage = document.getElementById('conf-floatingPromoImage').value.trim();
 
                 if (document.getElementById('conf-santaFlyEnabled')) storeConfig.santaFlyEnabled = document.getElementById('conf-santaFlyEnabled').value !== "false";
+                if (document.getElementById('conf-santaFlyTheme')) storeConfig.santaFlyTheme = document.getElementById('conf-santaFlyTheme').value || 'navidad';
                 if (document.getElementById('conf-santaFlySound')) storeConfig.santaFlySound = document.getElementById('conf-santaFlySound').value !== "false";
+                if (document.getElementById('conf-santaFlySoundStyle')) storeConfig.santaFlySoundStyle = document.getElementById('conf-santaFlySoundStyle').value || 'auto';
                 if (document.getElementById('conf-santaFlyIntervalSec')) storeConfig.santaFlyIntervalSec = Math.max(20, Math.min(600, parseInt(document.getElementById('conf-santaFlyIntervalSec').value, 10) || 75));
-                if (document.getElementById('conf-santaFlyDurationSec')) storeConfig.santaFlyDurationSec = Math.max(6, Math.min(22, parseInt(document.getElementById('conf-santaFlyDurationSec').value, 10) || 11));
+                if (document.getElementById('conf-santaFlyDurationSec')) storeConfig.santaFlyDurationSec = Math.max(6, Math.min(25, parseInt(document.getElementById('conf-santaFlyDurationSec').value, 10) || 12));
+                if (document.getElementById('conf-santaFlyTitle')) storeConfig.santaFlyTitle = document.getElementById('conf-santaFlyTitle').value.trim();
+                if (document.getElementById('conf-santaFlySubtitle')) storeConfig.santaFlySubtitle = document.getElementById('conf-santaFlySubtitle').value.trim();
+                if (document.getElementById('conf-santaFlyBadge')) storeConfig.santaFlyBadge = document.getElementById('conf-santaFlyBadge').value.trim();
+                if (document.getElementById('conf-santaFlyEmojis')) storeConfig.santaFlyEmojis = document.getElementById('conf-santaFlyEmojis').value.trim();
+                if (document.getElementById('conf-santaFlyColor')) storeConfig.santaFlyColor = document.getElementById('conf-santaFlyColor').value.trim() || '#fbbf24';
+                if (document.getElementById('conf-santaFlyCustomImage')) storeConfig.santaFlyCustomImage = document.getElementById('conf-santaFlyCustomImage').value.trim();
                 if (document.getElementById('conf-mainBannerTitle')) storeConfig.mainBannerTitle = document.getElementById('conf-mainBannerTitle').value;
                 if (document.getElementById('conf-mainBannerDesc')) storeConfig.mainBannerDesc = document.getElementById('conf-mainBannerDesc').value;
                 if (document.getElementById('conf-mainBannerImage')) storeConfig.mainBannerImage = document.getElementById('conf-mainBannerImage').value;
@@ -8792,16 +8878,63 @@
             return updatedCount;
         };
 
+        window.onAdminSantaFlyThemeChange = function (themeKey) {
+            const presets = window.SANTA_FLY_THEME_PRESETS || {};
+            const p = presets[themeKey];
+            if (!p) return;
+            const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+            setVal('conf-santaFlyTitle', p.title || '');
+            setVal('conf-santaFlySubtitle', p.subtitle || '');
+            setVal('conf-santaFlyBadge', p.badge || '');
+            setVal('conf-santaFlyColor', p.color || '#fbbf24');
+            setVal('conf-santaFlyEmojis', Array.isArray(p.emojis) ? p.emojis.join(',') : '');
+            setVal('conf-santaFlyCustomImage', p.imageSrc || '');
+            setVal('conf-santaFlySoundStyle', 'auto');
+        };
+
+        window.handleAdminSantaFlyImageUpload = function (inputEl) {
+            const file = inputEl && inputEl.files && inputEl.files[0];
+            if (!file) return;
+            inputEl.value = '';
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxW = 540;
+                    const scale = img.width > maxW ? (maxW / img.width) : 1;
+                    const w = Math.round(img.width * scale);
+                    const h = Math.round(img.height * scale);
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    const dataUrl = canvas.toDataURL('image/webp', 0.85);
+                    const target = document.getElementById('conf-santaFlyCustomImage');
+                    if (target) target.value = dataUrl;
+                    alert('✅ Imagen cargada y optimizada. Pulsa "Probar Vuelo Ahora" o "Guardar Animación de Campaña".');
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
         window.previewAdminSantaFly = function () {
             if (typeof window.previewSantaFly !== 'function') {
-                alert('⚠️ Recarga la página con Ctrl + F5 para cargar el módulo de Santa.');
+                alert('⚠️ Recarga la página con Ctrl + F5 para cargar el módulo de animación.');
                 return;
             }
-            const soundEl = document.getElementById('conf-santaFlySound');
-            const durEl = document.getElementById('conf-santaFlyDurationSec');
+            const getV = (id, fb) => { const el = document.getElementById(id); return el ? el.value : fb; };
             window.previewSantaFly({
-                soundEnabled: soundEl ? soundEl.value !== 'false' : true,
-                durationSec: durEl ? (parseInt(durEl.value, 10) || 11) : 11
+                soundEnabled: getV('conf-santaFlySound', 'true') !== 'false',
+                durationSec: parseInt(getV('conf-santaFlyDurationSec', '12'), 10) || 12,
+                theme: getV('conf-santaFlyTheme', 'anonuevo'),
+                soundStyle: getV('conf-santaFlySoundStyle', 'auto'),
+                title: getV('conf-santaFlyTitle', '').trim(),
+                subtitle: getV('conf-santaFlySubtitle', '').trim(),
+                badge: getV('conf-santaFlyBadge', '').trim(),
+                color: getV('conf-santaFlyColor', '#fbbf24').trim(),
+                emojis: getV('conf-santaFlyEmojis', '').trim(),
+                customImage: getV('conf-santaFlyCustomImage', '').trim()
             });
         };
 
