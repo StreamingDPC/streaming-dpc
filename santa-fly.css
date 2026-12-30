@@ -28,7 +28,7 @@
 }
 
 #santa-fly-runner.santa-theme-anonuevo {
-    width: clamp(220px, 28vw, 360px);
+    width: clamp(235px, 30vw, 390px);
 }
 
 #santa-fly-runner.santa-flying {
@@ -260,7 +260,7 @@
     }
 
     #santa-fly-runner.santa-theme-anonuevo {
-        width: clamp(185px, 56vw, 250px);
+        width: clamp(200px, 60vw, 270px);
     }
 
     .santa-campaign-card {

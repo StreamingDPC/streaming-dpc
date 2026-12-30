@@ -26,7 +26,7 @@
             ctrlEmoji: '🎆',
             soundIcon: '🎇',
             soundStyle: 'anonuevo',
-            imageSrc: 'assets/newyear-2027-fly.png?v=2.0.0',
+            imageSrc: 'assets/newyear-2027-fly.png?v=2.1.0',
             title: '¡Feliz Año Nuevo 2027!',
             subtitle: 'Te desea Streaming DPC',
             badge: '🎆 AÑO NUEVO 2027',
@@ -513,7 +513,10 @@
         const preset = getActivePreset();
         const accent = getEffectiveColor();
         const glow = hexToRgba(accent, 0.45);
-        const customImg = String(config.customImage || '').trim();
+        let customImg = String(config.customImage || '').trim();
+        if (/^assets\/newyear-2027-fly\.png(\?.*)?$/i.test(customImg)) {
+            customImg = preset.imageSrc;
+        }
         const useImage = customImg || preset.imageSrc;
 
         runnerEl.className = isFlying ? `santa-flying santa-theme-${preset.key}` : `santa-theme-${preset.key}`;
