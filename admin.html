@@ -627,6 +627,9 @@
                     <div class="form-col">
                         <label>Cantidad en Stock (Opcional, 0 = Sin límite)</label>
                         <input type="number" id="new-stock" placeholder="Ej: 5" value="0">
+                        <small style="display:block; margin-top:4px; font-size:0.75rem; color:#fbbf24; line-height:1.35;">
+                            <i class="fa-solid fa-lock"></i> En <strong>Privadas</strong> (Netflix, Disney, HBO): el stock se sincroniza automáticamente con <strong>1, 2 y 3 meses</strong> y <strong>todos los combos</strong> que la incluyan (si pones <strong>0</strong>, se marcan como <strong>Agotadas</strong>).
+                        </small>
                     </div>
                     <div class="form-col"
                         style="grid-column: 1 / -1; border-top: 1px solid var(--glass-border); padding-top: 1rem;">
@@ -9993,18 +9996,157 @@
             }
         }
 
+        // ── Motor de Stock Compartido para Plataformas Privadas (Netflix, Disney, HBO) ──
+        window.PRIVATE_PLATFORM_DEFS = [
+            { key: 'netflix_privada', label: 'Netflix Privada', re: /\b(netflix\s*privad[ao]?|nopv|npv)\b/i },
+            { key: 'disney_privada', label: 'Disney Privada', re: /\b((?:disney|dixney)\s*privad[ao]?|dopv|dpv)\b/i },
+            { key: 'hbo_privada', label: 'HBO Max Privada', re: /\b((?:hbo\s*max|hbomax|max(?:\s*\(hbo\))?|hbo)\s*privad[ao]?|mopv|mpv)\b/i }
+        ];
+
+        window.getPrivatePlatformsInProduct = function (productOrName) {
+            const rawName = typeof productOrName === 'string'
+                ? productOrName
+                : ((productOrName && productOrName.name) || '');
+            if (!rawName) return [];
+            const found = [];
+            for (const def of window.PRIVATE_PLATFORM_DEFS) {
+                if (def.re.test(rawName)) found.push(def.key);
+            }
+            return found;
+        };
+
+        window.syncPrivatePlatformsStock = function (overrides = {}) {
+            if (!Array.isArray(dynamicProducts) || dynamicProducts.length === 0) {
+                return { changedIndices: [], touchedPlatforms: [] };
+            }
+
+            // 1. Determinar stock e inStock autoritativo de cada plataforma privada
+            // Prioridad: overrides explícitos -> individual 1 mes -> cualquier individual de esa privada
+            const baseState = {};
+            for (const def of window.PRIVATE_PLATFORM_DEFS) {
+                let sourceProd = null;
+                let fallbackProd = null;
+                for (const p of dynamicProducts) {
+                    if (!p || !p.name) continue;
+                    const privs = window.getPrivatePlatformsInProduct(p);
+                    if (privs.length !== 1 || privs[0] !== def.key) continue;
+                    const isIndiv = p.category === 'individual' || (!String(p.name).includes('+'));
+                    if (!isIndiv) continue;
+                    const m = Number(p.months) || (/\b3\s*mes/i.test(p.name) ? 3 : (/\b2\s*mes/i.test(p.name) ? 2 : 1));
+                    if (m === 1 && !sourceProd) sourceProd = p;
+                    if (!fallbackProd) fallbackProd = p;
+                }
+                const refProd = sourceProd || fallbackProd;
+                const refStock = refProd ? (Math.max(0, parseInt(refProd.stock, 10) || 0)) : 0;
+                const refInStock = refProd ? (refProd.inStock !== false) : false;
+
+                if (overrides && overrides[def.key]) {
+                    const ov = overrides[def.key];
+                    const nextStock = ov.stock !== undefined ? Math.max(0, parseInt(ov.stock, 10) || 0) : refStock;
+                    const nextInStock = ov.inStock !== undefined ? Boolean(ov.inStock) : (nextStock > 0);
+                    baseState[def.key] = { stock: nextStock, inStock: nextInStock, overridden: true };
+                } else {
+                    baseState[def.key] = { stock: refStock, inStock: refInStock, overridden: false };
+                }
+            }
+
+            // 2. Propagar a todos los productos que incluyan al menos una plataforma privada afectada
+            const targetKeys = new Set(Object.keys(overrides || {}));
+            const changedIndices = [];
+            const touchedSet = new Set();
+
+            dynamicProducts.forEach((p, idx) => {
+                if (!p || !p.name) return;
+                const privs = window.getPrivatePlatformsInProduct(p);
+                if (privs.length === 0) return;
+
+                // Si hubo overrides específicos, sincronizar cualquier producto que contenga alguna de esas privadas
+                if (targetKeys.size > 0 && !privs.some(k => targetKeys.has(k))) return;
+
+                const stocks = privs.map(k => baseState[k].stock);
+                const minStock = Math.min(...stocks);
+                // Disponible solo si TODAS las privadas que contiene están disponibles (y con stock > 0 cuando se controla stock)
+                const allInStock = privs.every(k => {
+                    const st = baseState[k];
+                    if (!st.inStock) return false;
+                    // Si la plataforma fue explícitamente puesta en stock 0 por el usuario o agotada -> no disponible
+                    if (st.stock <= 0 && st.overridden && overrides[k] && overrides[k].inStock !== true) return false;
+                    return true;
+                });
+                const nextInStock = allInStock && (minStock > 0 || privs.every(k => baseState[k].inStock && !(overrides[k] && overrides[k].stock === 0 && overrides[k].inStock !== true)));
+
+                const prevStock = parseInt(p.stock, 10) || 0;
+                const prevInStock = p.inStock !== false;
+
+                if (prevStock !== minStock || prevInStock !== nextInStock) {
+                    p.stock = minStock;
+                    p.inStock = nextInStock;
+                    _recentProductToggles.set(idx, {
+                        ...(_recentProductToggles.get(idx) || {}),
+                        stock: minStock,
+                        inStock: nextInStock,
+                        time: Date.now()
+                    });
+                    changedIndices.push(idx);
+                    privs.forEach(k => touchedSet.add(k));
+                }
+            });
+
+            return {
+                changedIndices,
+                touchedPlatforms: Array.from(touchedSet),
+                baseState
+            };
+        };
+
         async function toggleStock(index) {
             if (!dynamicProducts[index]) return;
-            const currentStock = dynamicProducts[index].inStock !== false;
+            const targetProd = dynamicProducts[index];
+            const currentStock = targetProd.inStock !== false;
             const newStock = !currentStock;
-            dynamicProducts[index].inStock = newStock;
+            targetProd.inStock = newStock;
             _recentProductToggles.set(index, { ...(_recentProductToggles.get(index) || {}), inStock: newStock, time: Date.now() });
+
+            // Si es una plataforma Privada (individual o combo de 1 privada), sincronizar 1M/2M/3M y todos sus combos
+            const privs = window.getPrivatePlatformsInProduct(targetProd);
+            let syncedIndices = [];
+            if (privs.length === 1) {
+                const privKey = privs[0];
+                const overrideVal = newStock
+                    ? { inStock: true }
+                    : { stock: 0, inStock: false };
+                if (!newStock) {
+                    targetProd.stock = 0;
+                    _recentProductToggles.set(index, { ...(_recentProductToggles.get(index) || {}), stock: 0, inStock: false, time: Date.now() });
+                }
+                const syncRes = window.syncPrivatePlatformsStock({ [privKey]: overrideVal });
+                syncedIndices = Array.from(new Set([index, ...syncRes.changedIndices]));
+            }
+
             renderAdminList();
 
             try {
                 const user = firebase.auth().currentUser;
-                if (user) {
-                    const token = await user.getIdToken();
+                const token = user ? await user.getIdToken() : null;
+                if (syncedIndices.length > 1) {
+                    const patchPayload = {};
+                    syncedIndices.forEach(idx => {
+                        const pr = dynamicProducts[idx];
+                        if (!pr) return;
+                        patchPayload[`${idx}/inStock`] = pr.inStock !== false;
+                        patchPayload[`${idx}/stock`] = parseInt(pr.stock, 10) || 0;
+                    });
+                    if (token) {
+                        const url = `https://streamingdpc-7e7fa-default-rtdb.firebaseio.com/products.json?auth=${token}`;
+                        await fetch(url, {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(patchPayload)
+                        });
+                    } else {
+                        await db.ref('products').update(patchPayload);
+                    }
+                } else if (token) {
                     const url = `https://streamingdpc-7e7fa-default-rtdb.firebaseio.com/products/${index}/inStock.json?auth=${token}`;
                     await fetch(url, {
                         method: 'PUT',
@@ -10262,6 +10404,10 @@
                 else if (brand.toLowerCase().includes('combo')) image = 'assets/logo_combo.jpg';
             }
 
+            const wasEditing = editIndex !== -1;
+            const editedIdxSnapshot = editIndex;
+            const prevEditedStock = wasEditing && dynamicProducts[editIndex] ? (parseInt(dynamicProducts[editIndex].stock, 10) || 0) : null;
+
             if (editIndex === -1) {
                 const newProduct = {
                     id: Date.now(),
@@ -10305,13 +10451,38 @@
                 cancelEdit();
             }
 
+            // 🔒 Sincronización automática de Stock para Plataformas Privadas (1M, 2M, 3M y todos sus combos)
+            let privateSyncNote = '';
+            const savedProdObj = wasEditing ? dynamicProducts[editedIdxSnapshot] : dynamicProducts[0];
+            const savedPrivs = window.getPrivatePlatformsInProduct ? window.getPrivatePlatformsInProduct(savedProdObj) : [];
+            if (savedPrivs.length > 0 && typeof window.syncPrivatePlatformsStock === 'function') {
+                const overrides = {};
+                const isIndivPriv = category === 'individual' || !String(name).includes('+');
+                if (savedPrivs.length === 1 && (isIndivPriv || !wasEditing || prevEditedStock !== stock)) {
+                    overrides[savedPrivs[0]] = {
+                        stock: Math.max(0, stock),
+                        inStock: stock > 0
+                    };
+                } else if (savedPrivs.length > 1) {
+                    // Combo con múltiples privadas (ej: Netflix Privada + Disney Privada):
+                    // se ajusta automáticamente al mínimo disponible entre las privadas involucradas
+                    savedPrivs.forEach(k => { overrides[k] = {}; });
+                }
+                const syncRes = window.syncPrivatePlatformsStock(overrides);
+                if (syncRes.changedIndices.length > 0) {
+                    const labels = savedPrivs.map(k => (window.PRIVATE_PLATFORM_DEFS.find(d => d.key === k) || {}).label || k).join(' + ');
+                    const effStock = savedPrivs.length === 1 ? Math.max(0, stock) : (savedProdObj ? savedProdObj.stock : stock);
+                    privateSyncNote = `\n\n🔒 Stock Privado sincronizado (${labels}): ${syncRes.changedIndices.length} productos/combos (1M, 2M y 3M) actualizados a Stock: ${effStock}${effStock <= 0 ? ' [AGOTADO]' : ''}.`;
+                }
+            }
+
             saveProductsToStorage();
             renderAdminList();
             if (category === 'individual' && window.autoSyncCombosWithIndividualCosts) {
                 window.autoSyncCombosWithIndividualCosts(name);
             }
-            alert(editIndex === -1 ? 'Producto Guardado!' : 'Producto Actualizado!');
-            if (editIndex === -1) cancelEdit(); // clear forms
+            alert((wasEditing ? 'Producto Actualizado!' : 'Producto Guardado!') + privateSyncNote);
+            if (!wasEditing) cancelEdit(); // clear forms
         }
 
         // --- SECTION CRM MESSAGING ---
@@ -10689,6 +10860,41 @@
                                 await db.ref(`products/${entry.idx}`).update({ stock: nextS, inStock: nextInStock });
                             }
                             updated.push({ idx: entry.idx, name: p.name, from: prevS, to: nextS, inStock: nextInStock });
+
+                            // 🔒 Si el producto descontado incluye plataforma(s) privada(s), propagar el descuento a 1M/2M/3M y todos los combos
+                            const privs = window.getPrivatePlatformsInProduct ? window.getPrivatePlatformsInProduct(p) : [];
+                            if (privs.length > 0 && typeof window.syncPrivatePlatformsStock === 'function') {
+                                const privOverrides = {};
+                                privs.forEach(pk => {
+                                    // Buscar stock actual de esa privada en su producto individual base
+                                    const baseIndiv = dynamicProducts.find(dp => dp && dp.category === 'individual' && (() => {
+                                        const dpPrivs = window.getPrivatePlatformsInProduct(dp);
+                                        return dpPrivs.length === 1 && dpPrivs[0] === pk;
+                                    })());
+                                    const basePrev = baseIndiv ? (parseInt(baseIndiv.stock, 10) || 0) : prevS;
+                                    const baseNext = (baseIndiv && baseIndiv === p) ? nextS : Math.max(0, basePrev - entry.qty);
+                                    privOverrides[pk] = { stock: baseNext, inStock: baseNext > 0 };
+                                });
+                                const syncRes = window.syncPrivatePlatformsStock(privOverrides);
+                                if (syncRes.changedIndices.length > 0) {
+                                    const patchPayload = {};
+                                    syncRes.changedIndices.forEach(cIdx => {
+                                        const cp = dynamicProducts[cIdx];
+                                        if (!cp) return;
+                                        patchPayload[`${cIdx}/stock`] = parseInt(cp.stock, 10) || 0;
+                                        patchPayload[`${cIdx}/inStock`] = cp.inStock !== false;
+                                    });
+                                    if (token) {
+                                        await fetch(`https://streamingdpc-7e7fa-default-rtdb.firebaseio.com/products.json?auth=${token}`, {
+                                            method: 'PATCH',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify(patchPayload)
+                                        });
+                                    } else {
+                                        await db.ref('products').update(patchPayload);
+                                    }
+                                }
+                            }
                         } catch (err) {
                             failed++;
                             p.stock = prevS;

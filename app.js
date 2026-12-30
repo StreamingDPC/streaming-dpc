@@ -1782,11 +1782,49 @@ function applySmartSearch() {
     }
 }
 
+const PRIVATE_PLATFORM_STOCK_DEFS = [
+    { key: 'netflix_privada', label: 'Netflix Privada', re: /\b(netflix\s*privad[ao]?|nopv|npv)\b/i },
+    { key: 'disney_privada', label: 'Disney Privada', re: /\b((?:disney|dixney)\s*privad[ao]?|dopv|dpv)\b/i },
+    { key: 'hbo_privada', label: 'HBO Max Privada', re: /\b((?:hbo\s*max|hbomax|max(?:\s*\(hbo\))?|hbo)\s*privad[ao]?|mopv|mpv)\b/i }
+];
+
+function getPrivatePlatformsInProduct(productOrName) {
+    const rawName = typeof productOrName === 'string'
+        ? productOrName
+        : ((productOrName && productOrName.name) || '');
+    if (!rawName) return [];
+    const found = [];
+    for (const def of PRIVATE_PLATFORM_STOCK_DEFS) {
+        if (def.re.test(rawName)) found.push(def.key);
+    }
+    return found;
+}
+
 function addToCart(productId) {
     const product = products.find(p => p && String(p.id) === String(productId));
     if (product) {
         const numericStock = parseInt(product.stock, 10) || 0;
-        if (numericStock > 0 && !product._usingReserve) {
+        const privs = getPrivatePlatformsInProduct(product);
+        if (privs.length > 0 && !product._usingReserve) {
+            for (const pk of privs) {
+                const def = PRIVATE_PLATFORM_STOCK_DEFS.find(d => d.key === pk);
+                const baseIndiv = products.find(dp => dp && dp.category === 'individual' && (() => {
+                    const dpPrivs = getPrivatePlatformsInProduct(dp);
+                    return dpPrivs.length === 1 && dpPrivs[0] === pk;
+                })());
+                const availStock = baseIndiv ? (parseInt(baseIndiv.stock, 10) || 0) : numericStock;
+                const isBaseExhausted = baseIndiv ? (baseIndiv.inStock === false || availStock <= 0) : (product.inStock === false || numericStock <= 0);
+                if (isBaseExhausted) {
+                    alert(`⚠️ "${def ? def.label : product.name}" se encuentra agotada en este momento.`);
+                    return;
+                }
+                const inCartUsingPriv = cart.filter(c => c && !c._usingReserve && getPrivatePlatformsInProduct(c).includes(pk)).length;
+                if (availStock > 0 && inCartUsingPriv >= availStock) {
+                    alert(`⚠️ Solo queda${availStock === 1 ? '' : 'n'} ${availStock} unidad${availStock === 1 ? '' : 'es'} disponible${availStock === 1 ? '' : 's'} de ${def ? def.label : product.name} (compartida entre pantallas individuales y combos).`);
+                    return;
+                }
+            }
+        } else if (numericStock > 0 && !product._usingReserve) {
             const alreadyInCart = cart.filter(c => c && String(c.id) === String(product.id)).length;
             if (alreadyInCart >= numericStock) {
                 alert(`⚠️ Solo queda${numericStock === 1 ? '' : 'n'} ${numericStock} unidad${numericStock === 1 ? '' : 'es'} disponible${numericStock === 1 ? '' : 's'} de "${product.name}".`);
@@ -5876,6 +5914,44 @@ function setupEventListeners() {
                     productDbNode.stock = nextS;
                     productDbNode.inStock = nextInStock;
                     anyStockWrittenDirectly = true;
+
+                    // 🔒 Sincronizar stock compartido de plataformas privadas en 1M/2M/3M y combos
+                    const purchasedPrivs = getPrivatePlatformsInProduct(productDbNode);
+                    if (purchasedPrivs.length > 0) {
+                        const privNextMap = {};
+                        purchasedPrivs.forEach(pk => {
+                            const baseIndiv = products.find(dp => dp && dp.category === 'individual' && (() => {
+                                const dpPrivs = getPrivatePlatformsInProduct(dp);
+                                return dpPrivs.length === 1 && dpPrivs[0] === pk;
+                            })());
+                            const basePrev = baseIndiv ? (parseInt(baseIndiv.stock, 10) || 0) : prevS;
+                            const baseNext = (baseIndiv && baseIndiv === productDbNode) ? nextS : Math.max(0, basePrev - entry.qty);
+                            privNextMap[pk] = { stock: baseNext, inStock: baseNext > 0 };
+                        });
+                        const batchUpdates = {};
+                        products.forEach((otherP, oIdx) => {
+                            if (!otherP || !otherP.name) return;
+                            const oPrivs = getPrivatePlatformsInProduct(otherP);
+                            if (oPrivs.length === 0 || !oPrivs.some(pk => privNextMap[pk])) return;
+                            const effectiveStocks = oPrivs.map(pk => {
+                                if (privNextMap[pk]) return privNextMap[pk].stock;
+                                const bInd = products.find(dp => dp && dp.category === 'individual' && (() => {
+                                    const dpPrivs = getPrivatePlatformsInProduct(dp);
+                                    return dpPrivs.length === 1 && dpPrivs[0] === pk;
+                                })());
+                                return bInd ? (parseInt(bInd.stock, 10) || 0) : (parseInt(otherP.stock, 10) || 0);
+                            });
+                            const minSt = Math.min(...effectiveStocks);
+                            const nextOk = minSt > 0;
+                            otherP.stock = minSt;
+                            otherP.inStock = nextOk;
+                            batchUpdates[`${oIdx}/stock`] = minSt;
+                            batchUpdates[`${oIdx}/inStock`] = nextOk;
+                        });
+                        if (Object.keys(batchUpdates).length > 0) {
+                            await db.ref('products').update(batchUpdates).catch(() => {});
+                        }
+                    }
                 } catch (stockErr) {
                     console.warn('[Stock] Escritura directa en /products bloqueada por reglas Firebase; encolando para Admin:', stockErr?.message || stockErr);
                     failedStockDeductions.push({
