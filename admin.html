@@ -4621,7 +4621,7 @@
     <!-- MODAL ORDENADOR INTELIGENTE DE PRODUCTOS -->
     <div id="modal-smart-sort"
         style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:99999; align-items:center; justify-content:center; padding:20px; backdrop-filter:blur(4px);">
-        <div style="background:var(--bg-secondary); border: 1.5px solid var(--accent-primary); max-width:540px; width:100%; border-radius:16px; padding:2rem; position:relative; box-shadow:0 12px 35px rgba(0,0,0,0.7);">
+        <div style="background:var(--bg-secondary); border: 1.5px solid var(--accent-primary); max-width:560px; width:100%; max-height:90vh; overflow-y:auto; border-radius:16px; padding:2rem; position:relative; box-shadow:0 12px 35px rgba(0,0,0,0.7);">
             <button onclick="closeSmartSortModal()"
                 style="position:absolute; top:1rem; right:1rem; background:transparent; border:none; color:white; font-size:1.5rem; cursor:pointer;">&times;</button>
             <h2 style="color:var(--accent-primary); margin-bottom:0.6rem; display:flex; align-items:center; gap:0.6rem; font-size:1.35rem;">
@@ -4662,6 +4662,28 @@
                     </strong>
                     <span style="color:#bbb; font-size:0.8rem; line-height:1.3;">
                         Revisa y acomoda todas las categorías (Individuales, Combos 2, 3, 4, 5 y Promociones) agrupadas y por meses.
+                    </span>
+                </button>
+
+                <button type="button" onclick="executeSmartSort('bestsellers_current')" 
+                    style="background:rgba(245, 158, 11, 0.14); border:1.5px solid #f59e0b; color:white; padding:12px 16px; border-radius:12px; text-align:left; cursor:pointer; transition:all 0.2s; display:flex; flex-direction:column; gap:4px;"
+                    onmouseover="this.style.background='rgba(245, 158, 11, 0.25)'" onmouseout="this.style.background='rgba(245, 158, 11, 0.14)'">
+                    <strong style="color:#fbbf24; font-size:0.95rem; display:flex; align-items:center; gap:6px;">
+                        <i class="fa-solid fa-fire"></i> 4. Lo Más Vendido (Categoría Actual)
+                    </strong>
+                    <span style="color:#bbb; font-size:0.8rem; line-height:1.3;">
+                        Coloca <strong>al principio lo más vendido</strong> en la categoría que tengas filtrada, agrupando las pantallas del mismo tipo y ordenándolas por: <strong>1 Mes → 2 Meses → 3 Meses</strong>. (Inactivos al final).
+                    </span>
+                </button>
+
+                <button type="button" onclick="executeSmartSort('bestsellers_all')" 
+                    style="background:rgba(239, 68, 68, 0.12); border:1.5px solid #f97316; color:white; padding:12px 16px; border-radius:12px; text-align:left; cursor:pointer; transition:all 0.2s; display:flex; flex-direction:column; gap:4px;"
+                    onmouseover="this.style.background='rgba(239, 68, 68, 0.22)'" onmouseout="this.style.background='rgba(239, 68, 68, 0.12)'">
+                    <strong style="color:#fb923c; font-size:0.95rem; display:flex; align-items:center; gap:6px;">
+                        <i class="fa-solid fa-ranking-star"></i> 5. Lo Más Vendido (TODO el Catálogo)
+                    </strong>
+                    <span style="color:#bbb; font-size:0.8rem; line-height:1.3;">
+                        Ordena cada categoría completa poniendo primero <strong>lo más vendido</strong> con sus compras agrupadas en: <strong>1 Mes → 2 Meses → 3 Meses</strong>.
                     </span>
                 </button>
             </div>
@@ -9380,7 +9402,117 @@
             }
 
             function getBaseName(name) {
-                return (name || '').replace(/\s*\([123]\s*mes(?:es)?\)/i, '').trim().toLowerCase();
+                return (name || '').replace(/\s*\([123]\s*mes(?:es)?\)/gi, '').replace(/\b[123]\s*mes(?:es)?\b/gi, '').trim().toLowerCase();
+            }
+
+            function getCanonicalProductSig(name) {
+                const base = getBaseName(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const patterns = [
+                    { key: 'netflix_privada', re: /\b(netflix\s*privad[ao]?|nopv|npv)\b/gi },
+                    { key: 'disney_privada', re: /\b((?:disney|dixney)\s*privad[ao]?|dopv|dpv)\b/gi },
+                    { key: 'max_privada', re: /\b((?:hbo\s*max|hbomax|max(?:\s*\(hbo\))?)\s*privad[ao]?|mopv|mpv)\b/gi },
+                    { key: 'netflix', re: /\bnetflix\b/gi },
+                    { key: 'disney', re: /\b(?:disney|dixney)\+?\b/gi },
+                    { key: 'max', re: /\b(?:hbo\s*max|hbomax|max\s*\(hbo\)|hbo|max)\b/gi },
+                    { key: 'prime', re: /\b(?:prime\s*video|primevideo|prime|amazon)\b/gi },
+                    { key: 'paramount', re: /\bparamount\+?\b/gi },
+                    { key: 'crunchyroll', re: /\bcrunchy(?:roll)?\b/gi },
+                    { key: 'vix', re: /\bvix\+?\b/gi },
+                    { key: 'iptv', re: /\b(?:iptv|magis|flujo)\b/gi },
+                    { key: 'apple', re: /\bapple(?:\s*tv\+?)?\b/gi },
+                    { key: 'spotify', re: /\bspotify\b/gi },
+                    { key: 'youtube', re: /\byoutube(?:\s*premium)?\b/gi },
+                    { key: 'canva', re: /\bcanva\b/gi },
+                    { key: 'chatgpt', re: /\b(?:chatgpt|chat\s*gpt)\b/gi }
+                ];
+                let work = base;
+                const tokens = [];
+                for (const pat of patterns) {
+                    work = work.replace(pat.re, () => {
+                        tokens.push(pat.key);
+                        return ' ';
+                    });
+                }
+                if (tokens.length > 0) return tokens.sort().join('+');
+                return base.replace(/[^a-z0-9]+/g, ' ').trim();
+            }
+
+            const isBestsellerMode = (mode === 'bestsellers_current' || mode === 'bestsellers_all');
+            const salesCountBySig = {};
+
+            if (isBestsellerMode) {
+                let cMap = window.allClientSalesMap || {};
+                let sMap = window.globalSellerSalesDataStore || {};
+                if ((Object.keys(cMap).length === 0 || Object.keys(sMap).length === 0) && typeof db !== 'undefined') {
+                    try {
+                        const [cSnap, sSnap] = await Promise.all([
+                            Object.keys(cMap).length === 0 ? db.ref('clientSales').once('value') : Promise.resolve(null),
+                            Object.keys(sMap).length === 0 ? db.ref('sellerSales').once('value') : Promise.resolve(null)
+                        ]);
+                        if (cSnap && cSnap.val()) {
+                            cMap = cSnap.val();
+                            window.allClientSalesMap = cMap;
+                        }
+                        if (sSnap && sSnap.val()) {
+                            sMap = sSnap.val();
+                            window.globalSellerSalesDataStore = sMap;
+                        }
+                    } catch (e) {
+                        console.warn('[SmartSort] No se pudieron cargar ventas para ordenar por más vendidos:', e);
+                    }
+                }
+
+                // Mapa auxiliar id -> firma canónica (útil para productos no streaming como ventas_extras)
+                const prodIdToSig = {};
+                dynamicProducts.forEach(p => {
+                    if (p && p.id && p.name) {
+                        prodIdToSig[String(p.id)] = getCanonicalProductSig(p.name);
+                    }
+                });
+
+                const seenSaleSigs = new Set();
+                const countSaleItems = (s, fallbackPhone) => {
+                    if (!s || s.isPaid === false) return;
+                    if (window.isPersonalAdminClient && window.isPersonalAdminClient(s)) return;
+                    const cleanP = String(s.clientPhone || fallbackPhone || '').replace(/\D/g, '').replace(/^57/, '');
+                    const sId = s.id || s._saleId || '';
+                    const sProfile = (s.items && s.items[0] && (s.items[0].profile || s.items[0].email)) || s.email || '';
+                    const saleSig = sId ? (sId + '_' + cleanP) : ((s.fechaCompraOriginal || s.date || 0) + '_' + cleanP + '_' + sProfile);
+                    if (saleSig && !saleSig.startsWith('0_') && seenSaleSigs.has(saleSig)) return;
+                    if (saleSig && !saleSig.startsWith('0_')) seenSaleSigs.add(saleSig);
+
+                    const rawItems = Array.isArray(s.items) ? s.items : Object.values(s.items || {});
+                    rawItems.forEach(it => {
+                        if (!it) return;
+                        const sigFromName = it.name ? getCanonicalProductSig(it.name) : '';
+                        const sigFromId = (it.id !== undefined && it.id !== null) ? (prodIdToSig[String(it.id)] || '') : '';
+                        const finalSig = sigFromName || sigFromId;
+                        if (finalSig) {
+                            salesCountBySig[finalSig] = (salesCountBySig[finalSig] || 0) + 1;
+                        }
+                    });
+                };
+
+                Object.keys(cMap || {}).forEach(ph => {
+                    const sales = cMap[ph] || {};
+                    Object.keys(sales).forEach(k => {
+                        const s = sales[k];
+                        if (s) {
+                            if (!s._saleId) s._saleId = s.id || k;
+                            countSaleItems(s, ph);
+                        }
+                    });
+                });
+                Object.keys(sMap || {}).forEach(sel => {
+                    const sales = sMap[sel] || {};
+                    Object.keys(sales).forEach(k => {
+                        const s = sales[k];
+                        if (s) {
+                            if (!s._saleId) s._saleId = s.id || k;
+                            countSaleItems(s, '');
+                        }
+                    });
+                });
             }
 
             function sortItemList(list, catName) {
@@ -9389,6 +9521,30 @@
                     const actA = a.active !== false ? 1 : 0;
                     const actB = b.active !== false ? 1 : 0;
                     if (actA !== actB) return actB - actA;
+
+                    if (isBestsellerMode) {
+                        // 1. Primero los grupos más vendidos (sumando ventas de 1M + 2M + 3M del mismo producto/combo)
+                        const sigA = getCanonicalProductSig(a.name);
+                        const sigB = getCanonicalProductSig(b.name);
+                        const countA = salesCountBySig[sigA] || 0;
+                        const countB = salesCountBySig[sigB] || 0;
+                        if (countA !== countB) return countB - countA;
+
+                        // 2. Mantener agrupadas las pantallas/combos del mismo tipo
+                        if (sigA !== sigB) {
+                            const baseA = getBaseName(a.name);
+                            const baseB = getBaseName(b.name);
+                            if (baseA !== baseB) return baseA.localeCompare(baseB);
+                            return sigA.localeCompare(sigB);
+                        }
+
+                        // 3. Dentro de cada producto/combo: estrictamente 1 Mes → 2 Meses → 3 Meses
+                        const mA = getMonths(a);
+                        const mB = getMonths(b);
+                        if (mA !== mB) return mA - mB;
+
+                        return (a.name || '').localeCompare(b.name || '');
+                    }
 
                     if (catName === 'promociones') {
                         // En promociones: por número de combo (Combo 1 al 15)
@@ -9421,18 +9577,19 @@
             let targetCategories = [];
             if (mode === 'promociones') {
                 targetCategories = ['promociones'];
-            } else if (mode === 'current') {
+            } else if (mode === 'current' || mode === 'bestsellers_current') {
                 const currentCat = document.getElementById('filter-cat') ? document.getElementById('filter-cat').value : 'all';
                 if (currentCat === 'all') {
                     targetCategories = ['individual', 'combos2', 'combos3', 'combos4', 'combos5', 'promociones', 'promociones_finde'];
                 } else {
                     targetCategories = [currentCat];
                 }
-            } else if (mode === 'all') {
+            } else if (mode === 'all' || mode === 'bestsellers_all') {
                 targetCategories = ['individual', 'combos2', 'combos3', 'combos4', 'combos5', 'promociones', 'promociones_finde', 'ventas_extras'];
             }
 
             let totalSorted = 0;
+            const topPreviewLines = [];
             _lastReorderTime = Date.now();
 
             targetCategories.forEach(cat => {
@@ -9451,13 +9608,32 @@
                         dynamicProducts[origIdx] = sorted[i];
                     });
                     totalSorted += catItems.length;
+
+                    if (isBestsellerMode && targetCategories.length === 1) {
+                        const seenGroups = new Set();
+                        for (const item of sorted) {
+                            if (item.active === false) continue;
+                            const sig = getCanonicalProductSig(item.name);
+                            if (seenGroups.has(sig)) continue;
+                            seenGroups.add(sig);
+                            const cnt = salesCountBySig[sig] || 0;
+                            const cleanTitle = (item.name || '').replace(/\s*\([123]\s*mes(?:es)?\)/gi, '').trim();
+                            topPreviewLines.push(`${seenGroups.size}. ${cleanTitle} (${cnt} ventas) → 1M / 2M / 3M`);
+                            if (seenGroups.size >= 5) break;
+                        }
+                    }
                 }
             });
 
             closeSmartSortModal();
             renderAdminList();
             await saveProductsToStorage();
-            alert(`✅ ¡Ordenador Inteligente aplicado con éxito!\n\nSe organizaron ${totalSorted} productos por orden estricto de Combo y Meses (1M → 2M → 3M).`);
+            if (isBestsellerMode) {
+                const previewMsg = topPreviewLines.length > 0 ? `\n\n🔥 Top primeros lugares:\n${topPreviewLines.join('\n')}` : '';
+                alert(`✅ ¡Ordenado por Lo Más Vendido con éxito!\n\nSe organizaron ${totalSorted} productos poniendo primero lo más vendido, agrupado en 1M → 2M → 3M.${previewMsg}`);
+            } else {
+                alert(`✅ ¡Ordenador Inteligente aplicado con éxito!\n\nSe organizaron ${totalSorted} productos por orden estricto de Combo y Meses (1M → 2M → 3M).`);
+            }
         };
 
         // ── Sincronizador de Precios para Clientes Registrados ──
