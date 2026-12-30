@@ -8,6 +8,19 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 5 Ene",
+    "title": "Guerra De Cucharas Blancas Contra Negras",
+    "desc": "Estreno exclusivo del 5 de Enero 2027 • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/2027/Enero/5/Guerra de Cucharas Blancas contra Negras.mp4",
+    "day": 5,
+    "month": "Enero",
+    "monthAbbr": "Ene",
+    "year": 2027,
+    "folder": "2027/Enero"
+  },
+  {
     "badge": "Estreno 4 Ene",
     "title": "La Condesa De Montecristo",
     "desc": "Estreno exclusivo del 4 de Enero 2027 • Streaming DPC",
