@@ -11983,14 +11983,112 @@
                     }
                 };
 
-                function renderAdminPodiumTier(title, icon, fullList, prizes, isSellerTier) {
+                window._buildNavPrizeDeliveredKey = function (catKey, item) {
+                    const cleanSlug = (v) => String(v || '')
+                        .toLowerCase()
+                        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                        .replace(/[^a-z0-9]+/g, '_')
+                        .replace(/^_+|_+$/g, '') || 'sin_id';
+                    const cleanPhone = String((item && item.phone) || '').replace(/\D/g, '').replace(/^57/, '');
+                    if (catKey === 'reseller') {
+                        return `reseller__${cleanSlug(item && item.name)}`;
+                    }
+                    if (catKey === 'reseller_client') {
+                        const sellerSlug = cleanSlug(item && item.seller);
+                        const isShared = ['any', 'angie', 'katherin', 'katherine', 'katerin'].some(ex => sellerSlug.startsWith(ex));
+                        const clientPart = (!isShared && cleanPhone.length >= 7) ? cleanPhone : cleanSlug(item && item.name);
+                        return `reseller_client__${sellerSlug}__${clientPart}`;
+                    }
+                    const clientPart = (cleanPhone.length >= 7) ? cleanPhone : cleanSlug(item && item.name);
+                    return `admin_client__${clientPart}`;
+                };
+
+                if (!window._navDeliveredListenerBound && typeof db !== 'undefined') {
+                    window._navDeliveredListenerBound = true;
+                    db.ref('storeConfig/navidadPrizesDelivered/2026').on('value', snap => {
+                        const val = snap.val() || {};
+                        if (typeof storeConfig !== 'object' || !storeConfig) window.storeConfig = {};
+                        if (!storeConfig.navidadPrizesDelivered || typeof storeConfig.navidadPrizesDelivered !== 'object') {
+                            storeConfig.navidadPrizesDelivered = {};
+                        }
+                        const prevJson = JSON.stringify(storeConfig.navidadPrizesDelivered['2026'] || {});
+                        const nextJson = JSON.stringify(val);
+                        storeConfig.navidadPrizesDelivered['2026'] = val;
+                        if (prevJson !== nextJson && window.currentRankingTab === 'navidad' && typeof renderRankingTab === 'function') {
+                            renderRankingTab();
+                        }
+                    });
+                }
+
+                window.toggleNavPrizeDelivered = async function (winnerKey, markAsDelivered, encName, pos, encPrize, encCatTitle, rawPhone, encSellerName) {
+                    if (!winnerKey) return;
+                    const name = decodeURIComponent(encName || 'Ganador');
+                    const prize = decodeURIComponent(encPrize || '');
+                    const catTitle = decodeURIComponent(encCatTitle || '');
+                    const seller = decodeURIComponent(encSellerName || '');
+                    const cleanPhone = String(rawPhone || '').replace(/\D/g, '').replace(/^57/, '');
+
+                    if (!markAsDelivered) {
+                        if (!confirm(`¿Desmarcar la entrega de premio para "${name}" (#${pos} Lugar)?\n\nEsto volverá a habilitar el botón de reclamar premio en la tienda y el botón de recordatorio.`)) return;
+                    } else {
+                        if (!confirm(`¿Confirmar que ya entregaste el premio (${prize}) a "${name}" (#${pos} Lugar)?\n\nSe deshabilitará su botón de solicitud para que no pueda volver a reclamarlo.`)) return;
+                    }
+
+                    try {
+                        if (typeof storeConfig !== 'object' || !storeConfig) window.storeConfig = {};
+                        if (!storeConfig.navidadPrizesDelivered || typeof storeConfig.navidadPrizesDelivered !== 'object') {
+                            storeConfig.navidadPrizesDelivered = {};
+                        }
+                        if (!storeConfig.navidadPrizesDelivered['2026'] || typeof storeConfig.navidadPrizesDelivered['2026'] !== 'object') {
+                            storeConfig.navidadPrizesDelivered['2026'] = {};
+                        }
+
+                        if (markAsDelivered) {
+                            const payload = {
+                                delivered: true,
+                                deliveredAt: Date.now(),
+                                name,
+                                position: Number(pos) || 1,
+                                prize,
+                                category: catTitle,
+                                phone: cleanPhone,
+                                seller
+                            };
+                            await db.ref(`storeConfig/navidadPrizesDelivered/2026/${winnerKey}`).set(payload);
+                            storeConfig.navidadPrizesDelivered['2026'][winnerKey] = payload;
+                        } else {
+                            await db.ref(`storeConfig/navidadPrizesDelivered/2026/${winnerKey}`).remove();
+                            delete storeConfig.navidadPrizesDelivered['2026'][winnerKey];
+                        }
+                        renderRankingTab();
+                    } catch (err) {
+                        console.error('Error actualizando estado de entrega de premio navideño:', err);
+                        alert('Error guardando el estado en Firebase: ' + (err.message || err));
+                    }
+                };
+
+                const navDeliveredMap2026 = (typeof storeConfig !== 'undefined' && storeConfig && storeConfig.navidadPrizesDelivered && storeConfig.navidadPrizesDelivered['2026'])
+                    ? storeConfig.navidadPrizesDelivered['2026']
+                    : {};
+
+                function renderAdminPodiumTier(title, icon, fullList, prizes, isSellerTier, catKey) {
                     const top4 = fullList.slice(0, 4);
                     const cleanCatTitle = title.replace(/^\d+\.\s*/, '');
+                    const tierDeliveredCount = top4.filter(it => {
+                        if (!it || !it.name || it.name === 'Por definir...') return false;
+                        const wk = window._buildNavPrizeDeliveredKey(catKey, it);
+                        return Boolean(navDeliveredMap2026[wk] && navDeliveredMap2026[wk].delivered);
+                    }).length;
                     let h = `
                         <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(251,191,36,0.25); border-radius:12px; padding:16px; margin-bottom:18px;">
-                            <h4 style="margin:0 0 12px 0; color:#fbbf24; font-size:1.1rem; display:flex; align-items:center; gap:8px;">
-                                <i class="fa-solid ${icon}"></i> ${title}
-                            </h4>
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                                <h4 style="margin:0; color:#fbbf24; font-size:1.1rem; display:flex; align-items:center; gap:8px;">
+                                    <i class="fa-solid ${icon}"></i> ${title}
+                                </h4>
+                                <span style="background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.35); color:#86efac; padding:3px 10px; border-radius:999px; font-size:0.76rem; font-weight:700;">
+                                    ✅ Entregados: ${tierDeliveredCount} / ${Math.min(4, top4.length)}
+                                </span>
+                            </div>
                             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
                     `;
                     for (let pos = 1; pos <= 4; pos++) {
@@ -12002,13 +12100,25 @@
                         const sellerWaPhone = isSellerClient ? findSellerPhone(item.seller) : (isSellerTier ? findSellerPhone(item.name) : '');
                         const resolvedPhone = isSellerClient ? sellerWaPhone : (item.phone || sellerWaPhone);
                         const hasRealWinner = item.name && item.name !== 'Por definir...';
+                        const winnerKey = hasRealWinner ? window._buildNavPrizeDeliveredKey(catKey, item) : '';
+                        const deliveredRec = winnerKey ? navDeliveredMap2026[winnerKey] : null;
+                        const isDelivered = Boolean(deliveredRec && deliveredRec.delivered);
+                        const deliveredDateText = (isDelivered && deliveredRec.deliveredAt)
+                            ? new Date(deliveredRec.deliveredAt).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+                            : '';
                         const btnLabel = isSellerClient ? `⏰ Avisar a ${item.seller}` : '⏰ Avisar / Recordar Premio';
                         const btnTitle = isSellerClient
                             ? `Enviar aviso directo al vendedor ${item.seller} por WhatsApp`
                             : 'Enviar aviso y recordatorio de fecha límite por WhatsApp';
+                        const cardBorder = isDelivered ? '#22c55e' : borderColor;
+                        const cardBg = isDelivered ? 'rgba(34,197,94,0.08)' : 'rgba(0,0,0,0.3)';
                         h += `
-                            <div style="background:rgba(0,0,0,0.3); border:1.5px solid ${borderColor}; border-radius:10px; padding:12px; text-align:center; display:flex; flex-direction:column; justify-content:space-between;">
+                            <div style="background:${cardBg}; border:1.5px solid ${cardBorder}; border-radius:10px; padding:12px; text-align:center; display:flex; flex-direction:column; justify-content:space-between; position:relative;">
                                 <div>
+                                    ${isDelivered ? `
+                                    <div style="margin-bottom:6px; display:inline-flex; align-items:center; gap:5px; background:rgba(34,197,94,0.2); border:1px solid rgba(34,197,94,0.55); color:#4ade80; padding:3px 10px; border-radius:999px; font-size:0.7rem; font-weight:800; letter-spacing:0.3px;">
+                                        <i class="fa-solid fa-circle-check"></i> PREMIO ENTREGADO${deliveredDateText ? ` · ${deliveredDateText}` : ''}
+                                    </div>` : ''}
                                     <div style="font-size:1.8rem;">${medal}</div>
                                     <strong style="color:${borderColor}; font-size:0.85rem; text-transform:uppercase;">#${pos} Lugar</strong>
                                     <h4 style="margin:6px 0 2px 0; color:#fff; font-size:1rem;">${item.name}</h4>
@@ -12021,13 +12131,34 @@
                                         🎁 ${prize}
                                     </div>
                                 </div>
-                                ${hasRealWinner ? `
-                                <button type="button"
-                                    onclick="window.sendNavPrizeReminder('${encodeURIComponent(item.name)}', ${pos}, ${Number(item.screens) || 0}, '${encodeURIComponent(prize)}', '${encodeURIComponent(cleanCatTitle)}', '${resolvedPhone}', '${encodeURIComponent(item.seller || '')}')"
-                                    style="margin-top:10px; width:100%; background:linear-gradient(135deg, #16a34a, #25d366); color:#052e16; border:none; border-radius:8px; padding:8px 10px; font-size:0.78rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 4px 12px rgba(37,211,102,0.25);"
-                                    title="${btnTitle}">
-                                    <i class="fa-brands fa-whatsapp" style="font-size:0.95rem;"></i> ${btnLabel}
-                                </button>` : ''}
+                                ${hasRealWinner ? (isDelivered ? `
+                                <div style="margin-top:10px; display:flex; flex-direction:column; gap:6px;">
+                                    <button type="button" disabled
+                                        style="width:100%; background:rgba(34,197,94,0.14); color:#86efac; border:1px solid rgba(34,197,94,0.45); border-radius:8px; padding:8px 10px; font-size:0.78rem; font-weight:800; cursor:not-allowed; opacity:0.85; display:inline-flex; align-items:center; justify-content:center; gap:6px;"
+                                        title="Este premio ya fue entregado y su botón de reclamo está deshabilitado">
+                                        <i class="fa-solid fa-lock"></i> ✅ Premio Entregado
+                                    </button>
+                                    <button type="button"
+                                        onclick="window.toggleNavPrizeDelivered('${winnerKey}', false, '${encodeURIComponent(item.name)}', ${pos}, '${encodeURIComponent(prize)}', '${encodeURIComponent(cleanCatTitle)}', '${resolvedPhone}', '${encodeURIComponent(item.seller || '')}')"
+                                        style="width:100%; background:rgba(255,255,255,0.04); color:#94a3b8; border:1px solid rgba(255,255,255,0.14); border-radius:8px; padding:6px 10px; font-size:0.72rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px;"
+                                        title="Revertir si fue marcado por error">
+                                        <i class="fa-solid fa-rotate-left"></i> Desmarcar Entrega
+                                    </button>
+                                </div>` : `
+                                <div style="margin-top:10px; display:flex; flex-direction:column; gap:6px;">
+                                    <button type="button"
+                                        onclick="window.sendNavPrizeReminder('${encodeURIComponent(item.name)}', ${pos}, ${Number(item.screens) || 0}, '${encodeURIComponent(prize)}', '${encodeURIComponent(cleanCatTitle)}', '${resolvedPhone}', '${encodeURIComponent(item.seller || '')}')"
+                                        style="width:100%; background:linear-gradient(135deg, #16a34a, #25d366); color:#052e16; border:none; border-radius:8px; padding:8px 10px; font-size:0.78rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 4px 12px rgba(37,211,102,0.25);"
+                                        title="${btnTitle}">
+                                        <i class="fa-brands fa-whatsapp" style="font-size:0.95rem;"></i> ${btnLabel}
+                                    </button>
+                                    <button type="button"
+                                        onclick="window.toggleNavPrizeDelivered('${winnerKey}', true, '${encodeURIComponent(item.name)}', ${pos}, '${encodeURIComponent(prize)}', '${encodeURIComponent(cleanCatTitle)}', '${resolvedPhone}', '${encodeURIComponent(item.seller || '')}')"
+                                        style="width:100%; background:rgba(56,189,248,0.14); color:#7dd3fc; border:1px solid rgba(56,189,248,0.45); border-radius:8px; padding:7px 10px; font-size:0.76rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;"
+                                        title="Marcar premio como entregado y deshabilitar su botón de solicitud en la tienda">
+                                        <i class="fa-solid fa-circle-check"></i> Marcar como Entregado
+                                    </button>
+                                </div>`) : ''}
                             </div>
                         `;
                     }
@@ -12176,9 +12307,9 @@
 
                         ${adminTestHtml}
 
-                        ${renderAdminPodiumTier("1. Clientes Directos del Admin", "fa-user-shield", sortedAdmin, prizeConfig.admin_client, false)}
-                        ${renderAdminPodiumTier("2. Vendedores (Mayoristas / Resellers)", "fa-user-tie", sortedSellers, prizeConfig.reseller, true)}
-                        ${renderAdminPodiumTier("3. Clientes de Vendedores", "fa-users", sortedSellerClients, prizeConfig.reseller_client, false)}
+                        ${renderAdminPodiumTier("1. Clientes Directos del Admin", "fa-user-shield", sortedAdmin, prizeConfig.admin_client, false, 'admin_client')}
+                        ${renderAdminPodiumTier("2. Vendedores (Mayoristas / Resellers)", "fa-user-tie", sortedSellers, prizeConfig.reseller, true, 'reseller')}
+                        ${renderAdminPodiumTier("3. Clientes de Vendedores", "fa-users", sortedSellerClients, prizeConfig.reseller_client, false, 'reseller_client')}
                     </div>
                 `;
                 return;

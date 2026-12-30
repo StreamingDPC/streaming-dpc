@@ -7236,6 +7236,17 @@ db.ref('storeConfig').on('value', (snap) => {
     applyTabsVisibility();
     if (!window.appInitialized) return;
     setupConfigUI();
+    try {
+        const navDelJson = JSON.stringify((storeConfig && storeConfig.navidadPrizesDelivered && storeConfig.navidadPrizesDelivered['2026']) || {});
+        if (window._lastNavDeliveredJson !== undefined && window._lastNavDeliveredJson !== navDelJson) {
+            const navGridEl = document.getElementById('premio-navideno-grid');
+            const activeTabBtnNav = document.querySelector('.tab-btn.active');
+            if ((activeTabBtnNav && activeTabBtnNav.dataset.tab === 'premio-navideno') || (navGridEl && navGridEl.offsetParent !== null)) {
+                if (typeof window.renderPremioNavideno === 'function') window.renderPremioNavideno();
+            }
+        }
+        window._lastNavDeliveredJson = navDelJson;
+    } catch (_) {}
     if (typeof isSmartSearchActive === 'function' && isSmartSearchActive()) {
         applySmartSearch();
     } else {
@@ -7649,6 +7660,26 @@ function updateNavCountdown() {
     }
 }
 
+function buildNavPrizeDeliveredKey(catKey, item) {
+    const cleanSlug = (v) => String(v || '')
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'sin_id';
+    const cleanPhone = String((item && item.phone) || '').replace(/\D/g, '').replace(/^57/, '');
+    if (catKey === 'reseller') {
+        return `reseller__${cleanSlug(item && item.name)}`;
+    }
+    if (catKey === 'reseller_client') {
+        const sellerSlug = cleanSlug(item && item.seller);
+        const isShared = ['any', 'angie', 'katherin', 'katherine', 'katerin'].some(ex => sellerSlug.startsWith(ex));
+        const clientPart = (!isShared && cleanPhone.length >= 7) ? cleanPhone : cleanSlug(item && item.name);
+        return `reseller_client__${sellerSlug}__${clientPart}`;
+    }
+    const clientPart = (cleanPhone.length >= 7) ? cleanPhone : cleanSlug(item && item.name);
+    return `admin_client__${clientPart}`;
+}
+
 window.renderPremioNavideno = async function () {
     const container = document.getElementById('premio-navideno-grid');
     if (!container) return;
@@ -7663,7 +7694,14 @@ window.renderPremioNavideno = async function () {
         </div>
     `;
 
-    const rankings = await loadNavRankings();
+    const [rankings, navDelSnap] = await Promise.all([
+        loadNavRankings(),
+        db.ref('storeConfig/navidadPrizesDelivered/2026').once('value').catch(() => null)
+    ]);
+    const navDeliveredMap2026 = (navDelSnap && navDelSnap.val())
+        || (storeConfig && storeConfig.navidadPrizesDelivered && storeConfig.navidadPrizesDelivered['2026'])
+        || {};
+    window._lastNavDeliveredJson = JSON.stringify(navDeliveredMap2026);
     const currentUser = detectNavUserRole(rankings);
 
     const now = Date.now();
@@ -7875,8 +7913,14 @@ ${isNavAdmin ? `
 
             if (isTestMode) isWinner = true;
 
+            const winnerKey = (item.name && item.name !== 'Por definir...') ? buildNavPrizeDeliveredKey(cat.key, item) : '';
+            const deliveredRec = winnerKey ? navDeliveredMap2026[winnerKey] : null;
+            const isDelivered = Boolean(deliveredRec && deliveredRec.delivered);
+
             let actionBtn = '';
-            if (isWindowOpen && isWinner) {
+            if (isDelivered) {
+                actionBtn = `<button type="button" class="promo-nav-btn locked" disabled style="background:rgba(34,197,94,0.16); border:1.5px solid rgba(34,197,94,0.55); color:#86efac; cursor:not-allowed; opacity:0.95; pointer-events:none;">✅ Premio Entregado</button>`;
+            } else if (isWindowOpen && isWinner) {
                 const link = buildNavWhatsAppLink(item.name, pos, item.screens, prize, cat.title, cat.key === 'reseller_client' ? item.seller : '');
                 actionBtn = `<a href="${link}" target="_blank" class="promo-nav-btn active">🎁 ¡Reclamar Premio!</a>`;
             } else if (isBeforeStart && isWinner) {
@@ -7888,7 +7932,8 @@ ${isNavAdmin ? `
             }
 
             html += `
-                <div class="promo-nav-card ${posClass}">
+                <div class="promo-nav-card ${posClass}" ${isDelivered ? 'style="border-color:rgba(34,197,94,0.65);"' : ''}>
+                    ${isDelivered ? `<div style="margin-bottom:6px; display:inline-block; background:rgba(34,197,94,0.2); border:1px solid rgba(34,197,94,0.5); color:#4ade80; font-size:0.7rem; font-weight:800; padding:2px 10px; border-radius:999px;">✅ ENTREGADO</div>` : ''}
                     <div class="promo-nav-card-medal">${medal}</div>
                     <div class="promo-nav-card-pos">#${pos} Lugar</div>
                     <div class="promo-nav-card-name">${item.name}</div>
