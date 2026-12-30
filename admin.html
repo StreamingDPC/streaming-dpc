@@ -10030,7 +10030,7 @@
                     if (!p || !p.name) continue;
                     const privs = window.getPrivatePlatformsInProduct(p);
                     if (privs.length !== 1 || privs[0] !== def.key) continue;
-                    const isIndiv = p.category === 'individual' || (!String(p.name).includes('+'));
+                    const isIndiv = !String(p.name).includes('+');
                     if (!isIndiv) continue;
                     const m = Number(p.months) || (/\b3\s*mes/i.test(p.name) ? 3 : (/\b2\s*mes/i.test(p.name) ? 2 : 1));
                     if (m === 1 && !sourceProd) sourceProd = p;
@@ -10457,7 +10457,7 @@
             const savedPrivs = window.getPrivatePlatformsInProduct ? window.getPrivatePlatformsInProduct(savedProdObj) : [];
             if (savedPrivs.length > 0 && typeof window.syncPrivatePlatformsStock === 'function') {
                 const overrides = {};
-                const isIndivPriv = category === 'individual' || !String(name).includes('+');
+                const isIndivPriv = !String(name).includes('+');
                 if (savedPrivs.length === 1 && (isIndivPriv || !wasEditing || prevEditedStock !== stock)) {
                     overrides[savedPrivs[0]] = {
                         stock: Math.max(0, stock),
@@ -10867,7 +10867,7 @@
                                 const privOverrides = {};
                                 privs.forEach(pk => {
                                     // Buscar stock actual de esa privada en su producto individual base
-                                    const baseIndiv = dynamicProducts.find(dp => dp && dp.category === 'individual' && (() => {
+                                    const baseIndiv = dynamicProducts.find(dp => dp && dp.name && !String(dp.name).includes('+') && (() => {
                                         const dpPrivs = window.getPrivatePlatformsInProduct(dp);
                                         return dpPrivs.length === 1 && dpPrivs[0] === pk;
                                     })());

@@ -1808,7 +1808,7 @@ function addToCart(productId) {
         if (privs.length > 0 && !product._usingReserve) {
             for (const pk of privs) {
                 const def = PRIVATE_PLATFORM_STOCK_DEFS.find(d => d.key === pk);
-                const baseIndiv = products.find(dp => dp && dp.category === 'individual' && (() => {
+                const baseIndiv = products.find(dp => dp && dp.name && !String(dp.name).includes('+') && (() => {
                     const dpPrivs = getPrivatePlatformsInProduct(dp);
                     return dpPrivs.length === 1 && dpPrivs[0] === pk;
                 })());
@@ -5920,7 +5920,7 @@ function setupEventListeners() {
                     if (purchasedPrivs.length > 0) {
                         const privNextMap = {};
                         purchasedPrivs.forEach(pk => {
-                            const baseIndiv = products.find(dp => dp && dp.category === 'individual' && (() => {
+                            const baseIndiv = products.find(dp => dp && dp.name && !String(dp.name).includes('+') && (() => {
                                 const dpPrivs = getPrivatePlatformsInProduct(dp);
                                 return dpPrivs.length === 1 && dpPrivs[0] === pk;
                             })());
@@ -5935,7 +5935,7 @@ function setupEventListeners() {
                             if (oPrivs.length === 0 || !oPrivs.some(pk => privNextMap[pk])) return;
                             const effectiveStocks = oPrivs.map(pk => {
                                 if (privNextMap[pk]) return privNextMap[pk].stock;
-                                const bInd = products.find(dp => dp && dp.category === 'individual' && (() => {
+                                const bInd = products.find(dp => dp && dp.name && !String(dp.name).includes('+') && (() => {
                                     const dpPrivs = getPrivatePlatformsInProduct(dp);
                                     return dpPrivs.length === 1 && dpPrivs[0] === pk;
                                 })());
