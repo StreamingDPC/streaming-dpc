@@ -55,8 +55,36 @@ const PLATFORM_PRICE_CATALOG = {
     'YouTube':         { id: 1790000941995, clientPrice: 17000, sellerPrice: 14000 }
 };
 
+function buildDynamicIndividualCatalog(products) {
+    if (!Array.isArray(products) || products.length === 0) return {};
+    const map = {};
+    products.forEach(p => {
+        if (!p || !p.name || p.active === false) return;
+        if (String(p.name).includes('+')) return;
+        if (p.months && Number(p.months) > 1) return;
+        if (/\b[23]\s*mes/i.test(p.name)) return;
+        const clean = cleanPlatformName(p.name);
+        if (!clean) return;
+        const clientPrice = Number(p.price || 0);
+        const sellerPrice = Number(p.sellerPrice !== undefined && p.sellerPrice > 0 ? p.sellerPrice : p.price);
+        if (clientPrice > 0) {
+            map[clean.toLowerCase()] = { id: p.id, clientPrice, sellerPrice };
+        }
+    });
+    return map;
+}
+
+let _dynamicIndividualCatalog = {};
+
 function getPlatformPriceInfo(platName, isSeller) {
     const clean = cleanPlatformName(platName);
+    const dyn = _dynamicIndividualCatalog[clean.toLowerCase()];
+    if (dyn) {
+        return {
+            id: dyn.id,
+            price: isSeller ? dyn.sellerPrice : dyn.clientPrice
+        };
+    }
     const entry = PLATFORM_PRICE_CATALOG[clean];
     if (entry) {
         return {
@@ -822,6 +850,7 @@ async function syncExcelToFirebase(customBuffer = null) {
     const clientProfiles = cpResp.data || {};
     const sellerSales = ssResp.data || {};
     const rawProducts = prodResp?.data ? (Array.isArray(prodResp.data) ? prodResp.data : Object.values(prodResp.data)) : [];
+    _dynamicIndividualCatalog = buildDynamicIndividualCatalog(rawProducts);
     const dynamicCombos = buildDynamicComboCatalog(rawProducts);
 
     // Agrupar pantallas del Excel por (teléfono + cliente normalizado + fecha de inicio + fecha de fin)

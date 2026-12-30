@@ -669,6 +669,10 @@
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.8rem;">
                     <h3 style="margin: 0;">Gestionar Productos</h3>
                     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <button type="button" class="btn-icon" onclick="openPrices2027Modal()" title="Configurar, importar desde Excel y aplicar en 1 clic los Nuevos Precios 2027 (individuales 1M/2M/3M y combos)"
+                            style="width: auto; padding: 0.45rem 0.95rem; border-radius: 10px; background: linear-gradient(135deg, #10b981, #059669); border: 1px solid #34d399; color: #052e16; font-weight: 800; font-size: 0.82rem; cursor: pointer; display: flex; align-items: center; gap: 0.45rem; box-shadow: 0 3px 12px rgba(16, 185, 129, 0.35);">
+                            <i class="fa-solid fa-calendar-check"></i> Actualizar Nuevos Precios 2027
+                        </button>
                         <button type="button" class="btn-icon" onclick="openSmartSortModal()" title="Ordenar automáticamente por Combo 1, 2, 3... y 1 Mes, 2 Meses, 3 Meses"
                             style="width: auto; padding: 0.45rem 0.9rem; border-radius: 10px; background: rgba(42, 183, 202, 0.15); border: 1px solid #2ab7ca; color: #2ab7ca; font-weight: bold; font-size: 0.82rem; cursor: pointer; display: flex; align-items: center; gap: 0.45rem;">
                             <i class="fa-solid fa-arrow-down-1-9"></i> Ordenador Inteligente
@@ -4619,6 +4623,90 @@
     </div>
 
     </div>
+    </div>
+
+    <!-- MODAL ACTUALIZAR NUEVOS PRECIOS 2027 -->
+    <div id="modal-prices-2027"
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.88); z-index:99999; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(5px);">
+        <div style="background:var(--bg-secondary); border:1.5px solid #10b981; max-width:960px; width:100%; max-height:92vh; overflow-y:auto; border-radius:16px; padding:1.6rem; position:relative; box-shadow:0 16px 45px rgba(0,0,0,0.75);">
+            <button type="button" onclick="closePrices2027Modal()"
+                style="position:absolute; top:1rem; right:1rem; background:transparent; border:none; color:#cbd5e1; font-size:1.6rem; cursor:pointer;">&times;</button>
+
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:0.4rem;">
+                <h2 style="color:#34d399; margin:0; display:flex; align-items:center; gap:8px; font-size:1.35rem;">
+                    <i class="fa-solid fa-calendar-check"></i> Actualizar Nuevos Precios 2027
+                </h2>
+                <span id="p2027-status-badge" style="font-size:0.74rem; font-weight:800; padding:3px 10px; border-radius:999px; background:rgba(251,191,36,0.15); border:1px solid rgba(251,191,36,0.45); color:#fbbf24;">
+                    ⏳ Borrador listo para 1 Ene 2027
+                </span>
+            </div>
+            <p style="color:#cbd5e1; font-size:0.84rem; line-height:1.45; margin:0 0 1rem 0;">
+                Revisa o importa desde tu hoja <strong>Precios</strong> de Excel la nueva tabla 2027. Al pulsar <strong>Aplicar Nuevos Precios 2027</strong>, se actualizan automáticamente <strong>todas las pantallas individuales (1, 2 y 3 meses)</strong>, <strong>todos los combos y promociones</strong> (conservando sus descuentos de combo y multimes) y los <strong>costos</strong>.
+            </p>
+
+            <!-- Barra de acciones rápidas -->
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:10px 12px; margin-bottom:12px;">
+                <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                    <input type="file" id="prices-2027-excel-input" accept=".xlsx,.xls" style="display:none;" onchange="importPrices2027FromExcel(this)">
+                    <button type="button" onclick="document.getElementById('prices-2027-excel-input').click()"
+                        style="background:rgba(56,189,248,0.14); border:1px solid #38bdf8; color:#7dd3fc; padding:7px 12px; border-radius:8px; font-weight:700; font-size:0.8rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                        <i class="fa-solid fa-file-excel"></i> Importar Hoja "Precios" de Excel
+                    </button>
+                    <button type="button" onclick="savePrices2027Draft()"
+                        style="background:rgba(251,191,36,0.14); border:1px solid #f59e0b; color:#fde68a; padding:7px 12px; border-radius:8px; font-weight:700; font-size:0.8rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                        <i class="fa-solid fa-floppy-disk"></i> Guardar Borrador (Sin aplicar aún)
+                    </button>
+                </div>
+                <button type="button" id="btn-revert-prices-2027" onclick="revertPricesBefore2027()" style="display:none; background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.5); color:#fca5a5; padding:7px 12px; border-radius:8px; font-weight:700; font-size:0.78rem; cursor:pointer; align-items:center; gap:6px;">
+                    <i class="fa-solid fa-rotate-left"></i> Revertir a Precios Anteriores
+                </button>
+            </div>
+
+            <!-- Tabla editable de precios base 2027 -->
+            <div style="overflow-x:auto; border:1px solid rgba(255,255,255,0.1); border-radius:12px; margin-bottom:12px;">
+                <table style="width:100%; border-collapse:collapse; font-size:0.82rem;">
+                    <thead>
+                        <tr style="background:rgba(16,185,129,0.14); color:#a7f3d0; text-align:left; font-size:0.75rem; text-transform:uppercase;">
+                            <th style="padding:9px 10px;">Cód.</th>
+                            <th style="padding:9px 10px;">Plataforma</th>
+                            <th style="padding:9px 10px;">Actual (Cli / Vend)</th>
+                            <th style="padding:9px 10px;">Costo U 2027 ($)</th>
+                            <th style="padding:9px 10px;">Cliente 2027 ($)</th>
+                            <th style="padding:9px 10px;">Vendedor 2027 ($)</th>
+                            <th style="padding:9px 10px; text-align:center;">Diferencia</th>
+                        </tr>
+                    </thead>
+                    <tbody id="prices-2027-table-body"></tbody>
+                </table>
+            </div>
+
+            <!-- Resumen y Vista Previa de Impacto -->
+            <div id="prices-2027-impact-summary" style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); border-radius:12px; padding:12px 14px; margin-bottom:14px;"></div>
+
+            <details id="prices-2027-preview-details" style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:10px 12px; margin-bottom:16px;">
+                <summary style="cursor:pointer; color:#7dd3fc; font-weight:700; font-size:0.83rem;">
+                    <i class="fa-solid fa-eye"></i> Ver detalle producto por producto (Individuales + Combos) antes de aplicar
+                </summary>
+                <div id="prices-2027-preview-list" style="max-height:240px; overflow-y:auto; margin-top:10px;"></div>
+            </details>
+
+            <!-- Botones finales -->
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <small style="color:#94a3b8; font-size:0.76rem;">
+                    <i class="fa-solid fa-shield-halved" style="color:#34d399;"></i> Se guarda respaldo automático antes de cambiar precios. Si lo aplicas 2 veces no duplica aumentos.
+                </small>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button type="button" onclick="closePrices2027Modal()"
+                        style="background:rgba(255,255,255,0.08); border:1px solid #64748b; color:#e2e8f0; padding:10px 18px; border-radius:10px; cursor:pointer; font-weight:700;">
+                        Cerrar
+                    </button>
+                    <button type="button" id="btn-apply-prices-2027" onclick="applyNewPrices2027Now()"
+                        style="background:linear-gradient(135deg, #10b981, #059669); border:none; color:#052e16; padding:10px 22px; border-radius:10px; cursor:pointer; font-weight:900; font-size:0.9rem; display:inline-flex; align-items:center; gap:8px; box-shadow:0 4px 16px rgba(16,185,129,0.4);">
+                        <i class="fa-solid fa-rocket"></i> APLICAR NUEVOS PRECIOS 2027 AHORA
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- MODAL ORDENADOR INTELIGENTE DE PRODUCTOS -->
@@ -9376,6 +9464,549 @@
             renderAdminList();
             saveProductsToStorage();
         }
+
+        // ── Módulo: Actualizar Nuevos Precios 2027 (Base Excel + Combos + 1M/2M/3M + Backup) ──
+        window.PRICES_2027_PLATFORM_DEFS = [
+            { key: 'netflix_privada', code: 'NOPV', label: 'Netflix Privada', defaultCost: 11900, defaultPrice: 18000, defaultSeller: 15000, re: /\b(netflix\s*privad[ao]?|nopv|npv)\b/gi },
+            { key: 'disney_privada',  code: 'DOPV', label: 'Disney Privada',  defaultCost: 27450, defaultPrice: 37000, defaultSeller: 34000, re: /\b((?:disney|dixney)\s*privad[ao]?|dopv|dpv)\b/gi },
+            { key: 'hbo_privada',     code: 'MOPV', label: 'Hbo Max Privada', defaultCost: 24900, defaultPrice: 31000, defaultSeller: 28000, re: /\b((?:hbo\s*max|hbomax|max(?:\s*\(hbo\))?|hbo)\s*privad[ao]?|mopv|mpv)\b/gi },
+            { key: 'netflix',         code: 'NO',   label: 'Netflix',         defaultCost: 12725, defaultPrice: 17000, defaultSeller: 14000, re: /\bnetflix\b/gi },
+            { key: 'disney',          code: 'DO',   label: 'Disney',          defaultCost: 9150,  defaultPrice: 14000, defaultSeller: 11000, re: /\b(?:disney|dixney)\+?\b/gi },
+            { key: 'max',             code: 'MO',   label: 'Hbo Max',         defaultCost: 8180,  defaultPrice: 14000, defaultSeller: 11000, re: /\b(?:hbo\s*max|hbomax|max\s*\(hbo\)|hbo|max)\b/gi },
+            { key: 'prime',           code: 'PO',   label: 'Prime Video',     defaultCost: 4150,  defaultPrice: 10000, defaultSeller: 7000,  re: /\b(?:prime\s*video|primevideo|prime|amazon)\b/gi },
+            { key: 'paramount',       code: 'PA',   label: 'Paramount',       defaultCost: 7750,  defaultPrice: 15000, defaultSeller: 12000, re: /\bparamount\+?\b/gi },
+            { key: 'crunchyroll',     code: 'C',    label: 'Crunchyroll',     defaultCost: 1650,  defaultPrice: 13000, defaultSeller: 10000, re: /\bcrunchy(?:roll)?\b/gi },
+            { key: 'vix',             code: 'V',    label: 'Vix',             defaultCost: 1980,  defaultPrice: 10000, defaultSeller: 7000,  re: /\bvix\+?\b/gi },
+            { key: 'apple',           code: 'AP',   label: 'Apple TV',        defaultCost: 4983,  defaultPrice: 18000, defaultSeller: 15000, re: /\bapple(?:\s*tv\+?)?\b/gi },
+            { key: 'spotify',         code: 'SP',   label: 'Spotify',         defaultCost: 5083,  defaultPrice: 18000, defaultSeller: 15000, re: /\bspotify\b/gi },
+            { key: 'iptv',            code: 'I',    label: 'IPTV',            defaultCost: 0,     defaultPrice: 18000, defaultSeller: 15000, re: /\b(?:iptv|magis|flujo)\b/gi },
+            { key: 'youtube',         code: 'YT',   label: 'YouTube Premium', defaultCost: 0,     defaultPrice: 17000, defaultSeller: 14000, re: /\byoutube(?:\s*premium)?\b/gi }
+        ];
+
+        window._prices2027Draft = null;
+
+        function _extractPrice2027PlatformKeys(prodName) {
+            let work = String(prodName || '')
+                .replace(/\s*\([123]\s*mes(?:es)?\)/gi, '')
+                .replace(/\b[123]\s*mes(?:es)?\b/gi, '')
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase();
+            const keys = [];
+            for (const def of window.PRICES_2027_PLATFORM_DEFS) {
+                work = work.replace(def.re, () => {
+                    keys.push(def.key);
+                    return ' ';
+                });
+            }
+            return keys;
+        }
+
+        function _getCurrentCatalogBase1MMap() {
+            const map = {};
+            (dynamicProducts || []).forEach(p => {
+                if (!p || !p.name || String(p.name).includes('+')) return;
+                if (p.category === 'ventas_extras') return;
+                const keys = _extractPrice2027PlatformKeys(p.name);
+                if (keys.length !== 1) return;
+                const m = Number(p.months) || (/\b3\s*mes/i.test(p.name) ? 3 : (/\b2\s*mes/i.test(p.name) ? 2 : 1));
+                if (m !== 1) return;
+                const k = keys[0];
+                if (!map[k]) {
+                    map[k] = {
+                        id: p.id,
+                        name: p.name,
+                        price: Number(p.price) || 0,
+                        sellerPrice: Number(p.sellerPrice || p.price) || 0,
+                        cost: Number(p.purchasePrice) || 0
+                    };
+                }
+            });
+            return map;
+        }
+
+        function _buildInitialPrices2027Draft() {
+            const savedDraft = (typeof storeConfig !== 'undefined' && storeConfig && storeConfig.plannedPrices2027)
+                ? storeConfig.plannedPrices2027
+                : null;
+            const currentBase = _getCurrentCatalogBase1MMap();
+            const draft = {};
+            window.PRICES_2027_PLATFORM_DEFS.forEach(def => {
+                const cur = currentBase[def.key];
+                const sv = savedDraft && savedDraft[def.key];
+                if (sv) {
+                    draft[def.key] = {
+                        cost: Math.round(Number(sv.cost) || 0),
+                        price: Math.round(Number(sv.price) || 0),
+                        sellerPrice: Math.round(Number(sv.sellerPrice) || 0)
+                    };
+                } else if (def.code === 'I' || def.code === 'YT') {
+                    // Plataformas extra que no están en la tabla inicial: respetar su precio actual si existen
+                    if (cur) {
+                        draft[def.key] = { cost: Math.round(cur.cost), price: Math.round(cur.price), sellerPrice: Math.round(cur.sellerPrice) };
+                    }
+                } else {
+                    draft[def.key] = {
+                        cost: def.defaultCost,
+                        price: def.defaultPrice,
+                        sellerPrice: def.defaultSeller
+                    };
+                }
+            });
+            return draft;
+        }
+
+        function _computePrices2027Plan(draftMap) {
+            const currentBase = _getCurrentCatalogBase1MMap();
+            const changes = [];
+            let indivCount = 0;
+            let comboCount = 0;
+
+            (dynamicProducts || []).forEach((p, idx) => {
+                if (!p || !p.name || p.category === 'ventas_extras') return;
+                const keys = _extractPrice2027PlatformKeys(p.name);
+                if (keys.length === 0) return;
+
+                const months = Number(p.months) || (/\b3\s*mes/i.test(p.name) ? 3 : (/\b2\s*mes/i.test(p.name) ? 2 : 1));
+                const isIndiv = !String(p.name).includes('+') && keys.length === 1;
+                const oldPrice = Number(p.price) || 0;
+                const oldSeller = Number(p.sellerPrice || p.price) || 0;
+                const oldCost = Number(p.purchasePrice) || 0;
+
+                let newPrice = oldPrice;
+                let newSeller = oldSeller;
+                let newCost = oldCost;
+
+                if (isIndiv) {
+                    const k = keys[0];
+                    const plan = draftMap[k];
+                    if (!plan) return;
+                    const baseCur = currentBase[k] || { price: oldPrice, sellerPrice: oldSeller, cost: oldCost };
+                    if (months === 1) {
+                        newPrice = Math.round(Number(plan.price) || oldPrice);
+                        newSeller = Math.round(Number(plan.sellerPrice) || oldSeller);
+                        newCost = Math.round(Number(plan.cost) || 0);
+                    } else {
+                        const dCli = Math.round(Number(plan.price) || baseCur.price) - baseCur.price;
+                        const dVend = Math.round(Number(plan.sellerPrice) || baseCur.sellerPrice) - baseCur.sellerPrice;
+                        newPrice = Math.max(1000, oldPrice + dCli * months);
+                        newSeller = Math.max(1000, oldSeller + dVend * months);
+                        newCost = (Number(plan.cost) > 0) ? Math.round(Number(plan.cost)) * months : oldCost;
+                    }
+                } else {
+                    // Combo (2, 3, 4, 5, 6 pantallas o Promociones): sumar delta de cada plataforma × meses
+                    let deltaCli1M = 0;
+                    let deltaVend1M = 0;
+                    let sumNewCost1M = 0;
+                    let allHaveCost = true;
+                    let anyTracked = false;
+
+                    keys.forEach(k => {
+                        const plan = draftMap[k];
+                        const baseCur = currentBase[k];
+                        if (plan && baseCur) {
+                            deltaCli1M += (Math.round(Number(plan.price) || baseCur.price) - baseCur.price);
+                            deltaVend1M += (Math.round(Number(plan.sellerPrice) || baseCur.sellerPrice) - baseCur.sellerPrice);
+                            anyTracked = true;
+                        }
+                        if (plan && Number(plan.cost) > 0) {
+                            sumNewCost1M += Math.round(Number(plan.cost));
+                        } else if (baseCur && Number(baseCur.cost) > 0) {
+                            sumNewCost1M += Math.round(Number(baseCur.cost));
+                        } else {
+                            allHaveCost = false;
+                        }
+                    });
+
+                    if (!anyTracked) return;
+                    newPrice = Math.max(1000, oldPrice + deltaCli1M * months);
+                    newSeller = Math.max(1000, oldSeller + deltaVend1M * months);
+                    if (allHaveCost && sumNewCost1M > 0) {
+                        newCost = sumNewCost1M * months;
+                    }
+                }
+
+                if (newPrice !== oldPrice || newSeller !== oldSeller || newCost !== oldCost) {
+                    if (isIndiv) indivCount++;
+                    else comboCount++;
+                    changes.push({
+                        idx,
+                        id: p.id,
+                        name: p.name,
+                        category: p.category,
+                        months,
+                        isIndiv,
+                        oldPrice, newPrice,
+                        oldSeller, newSeller,
+                        oldCost, newCost
+                    });
+                }
+            });
+
+            return { changes, indivCount, comboCount };
+        }
+
+        window._renderPrices2027Preview = function () {
+            const draft = window._prices2027Draft || {};
+            const { changes, indivCount, comboCount } = _computePrices2027Plan(draft);
+            const sumEl = document.getElementById('prices-2027-impact-summary');
+            const listEl = document.getElementById('prices-2027-preview-list');
+            const applyBtn = document.getElementById('btn-apply-prices-2027');
+
+            if (sumEl) {
+                sumEl.innerHTML = changes.length > 0
+                    ? `
+                        <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;">
+                            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                                <span style="background:rgba(56,189,248,0.16); border:1px solid rgba(56,189,248,0.4); color:#7dd3fc; padding:5px 11px; border-radius:8px; font-size:0.8rem; font-weight:800;">
+                                    📺 Individuales (1M/2M/3M): ${indivCount}
+                                </span>
+                                <span style="background:rgba(168,85,247,0.16); border:1px solid rgba(168,85,247,0.4); color:#d8b4fe; padding:5px 11px; border-radius:8px; font-size:0.8rem; font-weight:800;">
+                                    🎬 Combos y Promos: ${comboCount}
+                                </span>
+                                <span style="background:rgba(16,185,129,0.18); border:1px solid rgba(16,185,129,0.45); color:#6ee7b7; padding:5px 11px; border-radius:8px; font-size:0.8rem; font-weight:800;">
+                                    ✅ Total a actualizar: ${changes.length} productos
+                                </span>
+                            </div>
+                        </div>
+                    `
+                    : `<div style="color:#6ee7b7; font-size:0.84rem; font-weight:700;"><i class="fa-solid fa-circle-check"></i> Todos los productos del catálogo ya tienen exactamente estos precios 2027.</div>`;
+            }
+
+            if (applyBtn) {
+                applyBtn.disabled = changes.length === 0;
+                applyBtn.style.opacity = changes.length === 0 ? '0.55' : '1';
+                applyBtn.style.cursor = changes.length === 0 ? 'not-allowed' : 'pointer';
+            }
+
+            if (listEl) {
+                if (changes.length === 0) {
+                    listEl.innerHTML = '<p style="color:#94a3b8; font-size:0.8rem; margin:4px 0;">Sin cambios pendientes.</p>';
+                } else {
+                    const fmt = (n) => '$' + Number(n || 0).toLocaleString();
+                    let tbl = `<table style="width:100%; border-collapse:collapse; font-size:0.76rem;">
+                        <thead><tr style="border-bottom:1px solid rgba(255,255,255,0.12); color:#94a3b8; text-align:left;">
+                            <th style="padding:5px 6px;">Producto</th>
+                            <th style="padding:5px 6px;">Cat.</th>
+                            <th style="padding:5px 6px;">Cliente</th>
+                            <th style="padding:5px 6px;">Vendedor</th>
+                            <th style="padding:5px 6px;">Costo</th>
+                        </tr></thead><tbody>`;
+                    changes.forEach(c => {
+                        const cliHtml = c.oldPrice !== c.newPrice
+                            ? `<span style="color:#94a3b8; text-decoration:line-through;">${fmt(c.oldPrice)}</span> → <strong style="color:#4ade80;">${fmt(c.newPrice)}</strong>`
+                            : `<span style="color:#cbd5e1;">${fmt(c.newPrice)}</span>`;
+                        const vendHtml = c.oldSeller !== c.newSeller
+                            ? `<span style="color:#94a3b8; text-decoration:line-through;">${fmt(c.oldSeller)}</span> → <strong style="color:#38bdf8;">${fmt(c.newSeller)}</strong>`
+                            : `<span style="color:#cbd5e1;">${fmt(c.newSeller)}</span>`;
+                        const costHtml = c.oldCost !== c.newCost
+                            ? `<span style="color:#94a3b8; text-decoration:line-through;">${fmt(c.oldCost)}</span> → <strong style="color:#fbbf24;">${fmt(c.newCost)}</strong>`
+                            : `<span style="color:#cbd5e1;">${fmt(c.newCost)}</span>`;
+                        tbl += `<tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                            <td style="padding:5px 6px; color:#fff; font-weight:600;">${c.name}</td>
+                            <td style="padding:5px 6px; color:#94a3b8;">${c.category}</td>
+                            <td style="padding:5px 6px; white-space:nowrap;">${cliHtml}</td>
+                            <td style="padding:5px 6px; white-space:nowrap;">${vendHtml}</td>
+                            <td style="padding:5px 6px; white-space:nowrap;">${costHtml}</td>
+                        </tr>`;
+                    });
+                    tbl += '</tbody></table>';
+                    listEl.innerHTML = tbl;
+                }
+            }
+        };
+
+        window._onPrice2027Input = function (platKey, field, rawVal) {
+            if (!window._prices2027Draft) window._prices2027Draft = _buildInitialPrices2027Draft();
+            if (!window._prices2027Draft[platKey]) window._prices2027Draft[platKey] = { cost: 0, price: 0, sellerPrice: 0 };
+            window._prices2027Draft[platKey][field] = Math.max(0, Math.round(parseFloat(rawVal) || 0));
+
+            const curBase = _getCurrentCatalogBase1MMap()[platKey];
+            const diffEl = document.getElementById(`p2027-diff-${platKey}`);
+            if (diffEl && curBase) {
+                const dC = window._prices2027Draft[platKey].price - curBase.price;
+                const dV = window._prices2027Draft[platKey].sellerPrice - curBase.sellerPrice;
+                if (dC === 0 && dV === 0) {
+                    diffEl.innerHTML = '<span style="color:#64748b; font-size:0.74rem;">Sin cambio</span>';
+                } else {
+                    const fmtD = (d) => (d > 0 ? `+$${d.toLocaleString()}` : (d < 0 ? `-$${Math.abs(d).toLocaleString()}` : '$0'));
+                    const col = (dC > 0 || dV > 0) ? '#4ade80' : '#f87171';
+                    diffEl.innerHTML = `<span style="color:${col}; font-weight:800; font-size:0.74rem;">Cli ${fmtD(dC)} / Vend ${fmtD(dV)}</span>`;
+                }
+            }
+            window._renderPrices2027Preview();
+        };
+
+        window._renderPrices2027Table = function () {
+            const tbody = document.getElementById('prices-2027-table-body');
+            if (!tbody) return;
+            const draft = window._prices2027Draft || {};
+            const currentBase = _getCurrentCatalogBase1MMap();
+
+            const orderCodes = ['NO', 'NOPV', 'DO', 'DOPV', 'MO', 'MOPV', 'PO', 'PA', 'C', 'V', 'AP', 'SP', 'I', 'YT'];
+            const defsOrdered = orderCodes.map(c => window.PRICES_2027_PLATFORM_DEFS.find(d => d.code === c)).filter(Boolean);
+
+            let html = '';
+            defsOrdered.forEach(def => {
+                const row = draft[def.key];
+                if (!row) return;
+                const cur = currentBase[def.key];
+                const curText = cur ? `$${cur.price.toLocaleString()} / $${cur.sellerPrice.toLocaleString()}` : '<span style="color:#64748b;">No en cat.</span>';
+                const dC = cur ? (row.price - cur.price) : 0;
+                const dV = cur ? (row.sellerPrice - cur.sellerPrice) : 0;
+                const fmtD = (d) => (d > 0 ? `+$${d.toLocaleString()}` : (d < 0 ? `-$${Math.abs(d).toLocaleString()}` : '$0'));
+                const diffHtml = (!cur || (dC === 0 && dV === 0))
+                    ? '<span style="color:#64748b; font-size:0.74rem;">Sin cambio</span>'
+                    : `<span style="color:${(dC > 0 || dV > 0) ? '#4ade80' : '#f87171'}; font-weight:800; font-size:0.74rem;">Cli ${fmtD(dC)} / Vend ${fmtD(dV)}</span>`;
+
+                const inpStyle = 'width:92px; padding:5px 7px; border-radius:7px; background:#0f172a; color:#fff; border:1px solid rgba(255,255,255,0.16); font-size:0.8rem; font-weight:700;';
+                html += `
+                    <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                        <td style="padding:7px 10px;"><span style="background:rgba(56,189,248,0.14); color:#7dd3fc; padding:2px 7px; border-radius:6px; font-weight:800; font-size:0.72rem;">${def.code}</span></td>
+                        <td style="padding:7px 10px; color:#fff; font-weight:700;">${def.label}</td>
+                        <td style="padding:7px 10px; color:#94a3b8; font-size:0.78rem; white-space:nowrap;">${curText}</td>
+                        <td style="padding:7px 10px;"><input type="number" step="50" min="0" value="${row.cost}" oninput="window._onPrice2027Input('${def.key}','cost',this.value)" style="${inpStyle} color:#fbbf24;"></td>
+                        <td style="padding:7px 10px;"><input type="number" step="500" min="0" value="${row.price}" oninput="window._onPrice2027Input('${def.key}','price',this.value)" style="${inpStyle} color:#4ade80;"></td>
+                        <td style="padding:7px 10px;"><input type="number" step="500" min="0" value="${row.sellerPrice}" oninput="window._onPrice2027Input('${def.key}','sellerPrice',this.value)" style="${inpStyle} color:#38bdf8;"></td>
+                        <td id="p2027-diff-${def.key}" style="padding:7px 10px; text-align:center; white-space:nowrap;">${diffHtml}</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+            window._renderPrices2027Preview();
+        };
+
+        window.openPrices2027Modal = function () {
+            const modal = document.getElementById('modal-prices-2027');
+            if (!modal) return;
+            window._prices2027Draft = _buildInitialPrices2027Draft();
+
+            const badge = document.getElementById('p2027-status-badge');
+            const revertBtn = document.getElementById('btn-revert-prices-2027');
+            const appliedAt = storeConfig && storeConfig.prices2027AppliedAt;
+            const hasBackup = Boolean(storeConfig && storeConfig.pricesBackupBefore2027 && Object.keys(storeConfig.pricesBackupBefore2027).length > 0);
+            if (badge) {
+                if (appliedAt) {
+                    const dtStr = new Date(appliedAt).toLocaleString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                    badge.innerHTML = `✅ Aplicado el ${dtStr}`;
+                    badge.style.background = 'rgba(34,197,94,0.18)';
+                    badge.style.borderColor = 'rgba(34,197,94,0.5)';
+                    badge.style.color = '#4ade80';
+                } else {
+                    badge.innerHTML = '⏳ Borrador listo para 1 Ene 2027';
+                    badge.style.background = 'rgba(251,191,36,0.15)';
+                    badge.style.borderColor = 'rgba(251,191,36,0.45)';
+                    badge.style.color = '#fbbf24';
+                }
+            }
+            if (revertBtn) {
+                revertBtn.style.display = hasBackup ? 'inline-flex' : 'none';
+            }
+
+            window._renderPrices2027Table();
+            modal.style.display = 'flex';
+        };
+
+        window.closePrices2027Modal = function () {
+            const modal = document.getElementById('modal-prices-2027');
+            if (modal) modal.style.display = 'none';
+        };
+
+        window.savePrices2027Draft = async function () {
+            if (!window._prices2027Draft) return;
+            try {
+                if (typeof storeConfig !== 'object' || !storeConfig) window.storeConfig = {};
+                storeConfig.plannedPrices2027 = JSON.parse(JSON.stringify(window._prices2027Draft));
+                await db.ref('storeConfig/plannedPrices2027').set(storeConfig.plannedPrices2027);
+                alert('✅ Borrador de Precios 2027 guardado en la nube.\n\nLos precios actuales en tu tienda NO se modificaron. El 1 de enero de 2027 solo abre este botón y dale clic a "APLICAR NUEVOS PRECIOS 2027 AHORA".');
+            } catch (err) {
+                console.error(err);
+                alert('Error guardando borrador 2027: ' + (err.message || err));
+            }
+        };
+
+        window.importPrices2027FromExcel = async function (inputEl) {
+            const file = inputEl && inputEl.files && inputEl.files[0];
+            if (!file) return;
+            inputEl.value = '';
+            if (typeof XLSX === 'undefined') {
+                return alert('La librería de Excel aún está cargando. Intenta de nuevo en unos segundos.');
+            }
+            try {
+                const buf = await file.arrayBuffer();
+                const wb = XLSX.read(buf, { type: 'array' });
+                const targetSheetName = wb.SheetNames.find(s => s.trim().toLowerCase() === 'precios')
+                    || wb.SheetNames.find(s => /precios/i.test(s));
+                if (!targetSheetName) {
+                    return alert('No se encontró una pestaña llamada "Precios" en el archivo Excel.');
+                }
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[targetSheetName], { header: 1, raw: true, defval: '' });
+                let headerIdx = -1;
+                let colCost = -1, colCli = -1, colVend = -1;
+                for (let i = 0; i < Math.min(10, rows.length); i++) {
+                    const low = rows[i].map(c => String(c || '').trim().toLowerCase());
+                    const cIdx = low.findIndex(c => c.includes('cliente'));
+                    const vIdx = low.findIndex(c => c.includes('vendedor'));
+                    if (cIdx !== -1 && vIdx !== -1) {
+                        headerIdx = i;
+                        colCli = cIdx;
+                        colVend = vIdx;
+                        colCost = low.findIndex(c => c.includes('costo u') || c === 'costo');
+                        break;
+                    }
+                }
+                if (headerIdx === -1) {
+                    return alert('No se detectaron las columnas "Cliente" y "Vendedor" en la hoja "Precios".');
+                }
+
+                const codeToKey = {
+                    'no': 'netflix', 'netflix': 'netflix',
+                    'nopv': 'netflix_privada', 'npv': 'netflix_privada', 'netflix privada': 'netflix_privada',
+                    'do': 'disney', 'disney': 'disney',
+                    'dopv': 'disney_privada', 'dpv': 'disney_privada', 'disney privada': 'disney_privada',
+                    'mo': 'max', 'hbo': 'max', 'max': 'max', 'hbo max': 'max',
+                    'mopv': 'hbo_privada', 'mpv': 'hbo_privada', 'hbo max privada': 'hbo_privada', 'max privada': 'hbo_privada',
+                    'po': 'prime', 'prime': 'prime', 'prime video': 'prime',
+                    'pa': 'paramount', 'paramount': 'paramount',
+                    'c': 'crunchyroll', 'crunchy': 'crunchyroll', 'crunchyroll': 'crunchyroll',
+                    'v': 'vix', 'vix': 'vix',
+                    'ap': 'apple', 'appl': 'apple', 'apple': 'apple', 'apple tv': 'apple',
+                    'sp': 'spotify', 'spotify': 'spotify',
+                    'i': 'iptv', 'iptv': 'iptv',
+                    'yt': 'youtube', 'youtube': 'youtube'
+                };
+                const parseNum = (v) => {
+                    if (typeof v === 'number' && !isNaN(v)) return Math.round(v);
+                    const cleaned = String(v || '').replace(/[^\d.,-]/g, '').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.');
+                    const n = parseFloat(cleaned);
+                    return isNaN(n) ? 0 : Math.round(n);
+                };
+
+                if (!window._prices2027Draft) window._prices2027Draft = _buildInitialPrices2027Draft();
+                let imported = 0;
+                for (let r = headerIdx + 1; r < rows.length; r++) {
+                    const row = rows[r];
+                    const codeRaw = String(row[0] || '').trim().toLowerCase();
+                    const pKey = codeToKey[codeRaw];
+                    if (!pKey) continue;
+                    const cli = parseNum(row[colCli]);
+                    const vend = parseNum(row[colVend]);
+                    const cost = colCost !== -1 ? parseNum(row[colCost]) : (window._prices2027Draft[pKey]?.cost || 0);
+                    if (cli > 0 && vend > 0) {
+                        window._prices2027Draft[pKey] = { cost, price: cli, sellerPrice: vend };
+                        imported++;
+                    }
+                }
+                if (imported === 0) {
+                    return alert('No se encontraron filas de precios válidas en la hoja "Precios".');
+                }
+                window._renderPrices2027Table();
+                alert(`✅ Se cargaron ${imported} plataformas desde la hoja "${targetSheetName}".\n\nRevisa la vista previa y pulsa "Guardar Borrador" o "APLICAR NUEVOS PRECIOS 2027 AHORA".`);
+            } catch (err) {
+                console.error(err);
+                alert('Error leyendo el archivo Excel: ' + (err.message || err));
+            }
+        };
+
+        window.applyNewPrices2027Now = async function () {
+            const draft = window._prices2027Draft || {};
+            const { changes, indivCount, comboCount } = _computePrices2027Plan(draft);
+            if (changes.length === 0) {
+                return alert('No hay diferencias de precios por aplicar. El catálogo ya coincide con esta tabla 2027.');
+            }
+            const ok = confirm(
+                `🚀 ¿APLICAR NUEVOS PRECIOS 2027 AHORA?\n\n` +
+                `• Individuales (1M/2M/3M) a actualizar: ${indivCount}\n` +
+                `• Combos y Promociones a actualizar: ${comboCount}\n` +
+                `• Total productos actualizados: ${changes.length}\n\n` +
+                `Se guardará un respaldo automático de los precios anteriores en Firebase por seguridad.`
+            );
+            if (!ok) return;
+
+            const btn = document.getElementById('btn-apply-prices-2027');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Aplicando Precios 2027...';
+            }
+
+            try {
+                // 1. Guardar respaldo automático de precios actuales antes de modificar (solo si no existe o refrescando snapshot previo)
+                const backupSnapshot = {};
+                (dynamicProducts || []).forEach(p => {
+                    if (!p || !p.id) return;
+                    backupSnapshot[String(p.id)] = {
+                        name: p.name || '',
+                        price: Number(p.price) || 0,
+                        sellerPrice: Number(p.sellerPrice || p.price) || 0,
+                        purchasePrice: Number(p.purchasePrice) || 0
+                    };
+                });
+
+                // 2. Aplicar todos los nuevos precios y costos en dynamicProducts
+                changes.forEach(c => {
+                    const p = dynamicProducts[c.idx];
+                    if (!p) return;
+                    p.price = c.newPrice;
+                    p.sellerPrice = c.newSeller;
+                    p.purchasePrice = c.newCost;
+                });
+
+                // 3. Persistir catálogo + borrador + backup + timestamp en Firebase
+                await saveProductsToStorage();
+
+                const nowTs = Date.now();
+                if (typeof storeConfig !== 'object' || !storeConfig) window.storeConfig = {};
+                storeConfig.plannedPrices2027 = JSON.parse(JSON.stringify(draft));
+                storeConfig.pricesBackupBefore2027 = backupSnapshot;
+                storeConfig.prices2027AppliedAt = nowTs;
+                await Promise.all([
+                    db.ref('storeConfig/plannedPrices2027').set(storeConfig.plannedPrices2027),
+                    db.ref('storeConfig/pricesBackupBefore2027').set(backupSnapshot),
+                    db.ref('storeConfig/prices2027AppliedAt').set(nowTs)
+                ]);
+
+                renderAdminList();
+                openPrices2027Modal();
+                alert(`🎉 ¡NUEVOS PRECIOS 2027 APLICADOS CON ÉXITO!\n\nSe actualizaron ${changes.length} productos (${indivCount} individuales + ${comboCount} combos/promociones) y sus costos.\n\n¡Feliz Año Nuevo 2027! 🚀`);
+            } catch (err) {
+                console.error(err);
+                alert('Error aplicando precios 2027: ' + (err.message || err));
+            } finally {
+                if (btn) {
+                    btn.innerHTML = origHtml;
+                }
+            }
+        };
+
+        window.revertPricesBefore2027 = async function () {
+            const backup = storeConfig && storeConfig.pricesBackupBefore2027;
+            if (!backup || Object.keys(backup).length === 0) {
+                return alert('No hay respaldo de precios anteriores disponible.');
+            }
+            if (!confirm('↩️ ¿Seguro que deseas REVERTIR todos los productos a los precios que tenían antes de aplicar Precios 2027?')) return;
+            try {
+                let restored = 0;
+                (dynamicProducts || []).forEach(p => {
+                    if (!p || !p.id) return;
+                    const old = backup[String(p.id)];
+                    if (old) {
+                        p.price = Number(old.price) || p.price;
+                        p.sellerPrice = Number(old.sellerPrice) || p.sellerPrice;
+                        p.purchasePrice = Number(old.purchasePrice) || 0;
+                        restored++;
+                    }
+                });
+                await saveProductsToStorage();
+                delete storeConfig.prices2027AppliedAt;
+                await db.ref('storeConfig/prices2027AppliedAt').remove();
+                renderAdminList();
+                openPrices2027Modal();
+                alert(`✅ Se restauraron ${restored} productos a sus precios anteriores.`);
+            } catch (err) {
+                console.error(err);
+                alert('Error revirtiendo precios: ' + (err.message || err));
+            }
+        };
 
         // ── Ordenador Inteligente de Catálogo ──
         window.openSmartSortModal = function () {
