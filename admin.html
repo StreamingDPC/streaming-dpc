@@ -673,6 +673,10 @@
                             style="width: auto; padding: 0.45rem 0.95rem; border-radius: 10px; background: linear-gradient(135deg, #10b981, #059669); border: 1px solid #34d399; color: #052e16; font-weight: 800; font-size: 0.82rem; cursor: pointer; display: flex; align-items: center; gap: 0.45rem; box-shadow: 0 3px 12px rgba(16, 185, 129, 0.35);">
                             <i class="fa-solid fa-calendar-check"></i> Actualizar Nuevos Precios 2027
                         </button>
+                        <button type="button" id="btn-open-promos-enero-2027" class="btn-icon" onclick="openPromosEnero2027Modal()" title="Subir con 1 clic las 15 imágenes de Promociones Enero 2027 (Combo 1 al 15 en sus versiones 1, 2 y 3 meses)"
+                            style="width: auto; padding: 0.45rem 0.95rem; border-radius: 10px; background: linear-gradient(135deg, #38bdf8, #2563eb); border: 1px solid #7dd3fc; color: #fff; font-weight: 800; font-size: 0.82rem; cursor: pointer; display: flex; align-items: center; gap: 0.45rem; box-shadow: 0 3px 12px rgba(56, 189, 248, 0.35);">
+                            <i class="fa-solid fa-images"></i> Imágenes Promos Enero 2027
+                        </button>
                         <button type="button" class="btn-icon" onclick="openSmartSortModal()" title="Ordenar automáticamente por Combo 1, 2, 3... y 1 Mes, 2 Meses, 3 Meses"
                             style="width: auto; padding: 0.45rem 0.9rem; border-radius: 10px; background: rgba(42, 183, 202, 0.15); border: 1px solid #2ab7ca; color: #2ab7ca; font-weight: bold; font-size: 0.82rem; cursor: pointer; display: flex; align-items: center; gap: 0.45rem;">
                             <i class="fa-solid fa-arrow-down-1-9"></i> Ordenador Inteligente
@@ -4623,6 +4627,74 @@
     </div>
 
     </div>
+    </div>
+
+    <!-- MODAL SUBIR IMÁGENES PROMOCIONES ENERO 2027 (Y OTROS MESES POR CARPETA) -->
+    <div id="modal-promos-enero-2027"
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.88); z-index:99999; align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(5px);">
+        <div style="background:var(--bg-secondary); border:1.5px solid #38bdf8; max-width:960px; width:100%; max-height:92vh; overflow-y:auto; border-radius:16px; padding:1.6rem; position:relative; box-shadow:0 16px 45px rgba(0,0,0,0.75);">
+            <button type="button" onclick="closePromosEnero2027Modal()"
+                style="position:absolute; top:1rem; right:1rem; background:transparent; border:none; color:#cbd5e1; font-size:1.6rem; cursor:pointer;">&times;</button>
+
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:0.4rem;">
+                <h2 style="color:#38bdf8; margin:0; display:flex; align-items:center; gap:8px; font-size:1.35rem;">
+                    <i class="fa-solid fa-images"></i> Imágenes Promociones del Mes — <span id="promo-img-2027-month-title" style="color:#fbbf24;">Enero 2027</span>
+                </h2>
+                <span id="promo-img-2027-badge" style="font-size:0.74rem; font-weight:800; padding:3px 10px; border-radius:999px; background:rgba(56,189,248,0.16); border:1px solid rgba(56,189,248,0.45); color:#7dd3fc;">
+                    ⏳ Cargando paquete...
+                </span>
+            </div>
+            <p style="color:#cbd5e1; font-size:0.84rem; line-height:1.45; margin:0 0 1rem 0;">
+                Cada imagen de <strong>Combo 1 a Combo 15</strong> se asignará automáticamente a sus versiones de <strong>1 Mes, 2 Meses y 3 Meses</strong> en <em>Promociones del Mes</em> (sin modificar ningún precio, nombre ni stock).
+            </p>
+
+            <!-- Barra de fuente (Enero 2027 pre-empaquetado o Carpeta de otro mes) -->
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:10px 12px; margin-bottom:12px;">
+                <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                    <button type="button" onclick="loadPrepackedPromosEnero2027()"
+                        style="background:rgba(56,189,248,0.16); border:1px solid #38bdf8; color:#7dd3fc; padding:7px 12px; border-radius:8px; font-weight:700; font-size:0.8rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                        <i class="fa-solid fa-box-open"></i> Paquete Listo: Enero 2027 (15 Combos)
+                    </button>
+                    <input type="file" id="promo-folder-2027-input" webkitdirectory directory multiple accept="image/*" style="display:none;" onchange="loadPromosFromLocalFolder(this)">
+                    <button type="button" onclick="document.getElementById('promo-folder-2027-input').click()"
+                        style="background:rgba(168,85,247,0.16); border:1px solid #a855f7; color:#d8b4fe; padding:7px 12px; border-radius:8px; font-weight:700; font-size:0.8rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                        <i class="fa-solid fa-folder-open"></i> Cargar Carpeta Local (Otros Meses)
+                    </button>
+                </div>
+                <span id="promo-img-2027-summary" style="font-size:0.8rem; color:#6ee7b7; font-weight:700;"></span>
+            </div>
+
+            <!-- Barra de progreso -->
+            <div id="promo-img-2027-progress-wrap" style="display:none; margin-bottom:12px; background:rgba(15,23,42,0.85); border:1px solid rgba(56,189,248,0.35); border-radius:10px; padding:10px 12px;">
+                <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:#7dd3fc; font-weight:700; margin-bottom:6px;">
+                    <span id="promo-img-2027-progress-text">Subiendo imágenes...</span>
+                    <span id="promo-img-2027-progress-pct">0%</span>
+                </div>
+                <div style="width:100%; height:8px; background:rgba(255,255,255,0.08); border-radius:999px; overflow:hidden;">
+                    <div id="promo-img-2027-progress-bar" style="width:0%; height:100%; background:linear-gradient(90deg, #38bdf8, #10b981); transition:width 0.2s;"></div>
+                </div>
+            </div>
+
+            <!-- Cuadrícula de vista previa Combo 1 al 15 -->
+            <div id="promo-img-2027-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:10px; max-height:380px; overflow-y:auto; padding:4px; margin-bottom:16px;"></div>
+
+            <!-- Botones finales -->
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <small style="color:#94a3b8; font-size:0.76rem;">
+                    <i class="fa-solid fa-circle-info" style="color:#38bdf8;"></i> Emparejamiento automático por <strong>COMBO 1 .. COMBO 15</strong> (1M, 2M y 3M). No depende del orden de los productos.
+                </small>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button type="button" onclick="closePromosEnero2027Modal()"
+                        style="background:rgba(255,255,255,0.08); border:1px solid #64748b; color:#e2e8f0; padding:10px 18px; border-radius:10px; cursor:pointer; font-weight:700;">
+                        Cerrar
+                    </button>
+                    <button type="button" id="btn-apply-promos-enero-2027" onclick="applyPromosEnero2027ImagesNow()" disabled
+                        style="background:linear-gradient(135deg, #38bdf8, #2563eb); border:none; color:#fff; padding:10px 22px; border-radius:10px; cursor:not-allowed; opacity:0.6; font-weight:900; font-size:0.9rem; display:inline-flex; align-items:center; gap:8px; box-shadow:0 4px 16px rgba(56,189,248,0.35);">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> SUBIR IMÁGENES ENERO 2027 AHORA
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- MODAL ACTUALIZAR NUEVOS PRECIOS 2027 -->
@@ -9464,6 +9536,285 @@
             renderAdminList();
             saveProductsToStorage();
         }
+
+        // ── Módulo: Subir Imágenes Promociones Enero 2027 (y cualquier carpeta mensual) ──
+        window._promoImages2027Pack = null;
+
+        function _getProductPromoComboNumber(p) {
+            if (!p || p.category !== 'promociones') return null;
+            const hay = `${p.brand || ''} ${p.name || ''} ${p.desc || ''}`;
+            const m = hay.match(/\bcombo\s*(\d{1,2})\b/i);
+            return m ? parseInt(m[1], 10) : null;
+        }
+
+        function _matchPromoPackToProducts(pack) {
+            const combosMap = (pack && pack.combos) ? pack.combos : {};
+            const matchedByCombo = {};
+            const tasks = [];
+
+            (dynamicProducts || []).forEach((p, idx) => {
+                if (!p || p.category !== 'promociones') return;
+                const cNum = _getProductPromoComboNumber(p);
+                if (!cNum) return;
+                const entry = combosMap[String(cNum)];
+                if (!entry || !entry.image) return;
+                if (!matchedByCombo[cNum]) matchedByCombo[cNum] = [];
+                const m = Number(p.months) || (/\b3\s*mes/i.test(p.name || '') ? 3 : (/\b2\s*mes/i.test(p.name || '') ? 2 : 1));
+                matchedByCombo[cNum].push({ idx, name: p.name || '', months: m });
+                tasks.push({ idx, combo: cNum, months: m, name: p.name || '', image: entry.image, file: entry.file || '' });
+            });
+
+            return { matchedByCombo, tasks };
+        }
+
+        window._renderPromosEnero2027Preview = function () {
+            const grid = document.getElementById('promo-img-2027-grid');
+            const summaryEl = document.getElementById('promo-img-2027-summary');
+            const badgeEl = document.getElementById('promo-img-2027-badge');
+            const titleEl = document.getElementById('promo-img-2027-month-title');
+            const applyBtn = document.getElementById('btn-apply-promos-enero-2027');
+            if (!grid) return;
+
+            const pack = window._promoImages2027Pack;
+            if (!pack || !pack.combos || Object.keys(pack.combos).length === 0) {
+                grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:2rem; color:#94a3b8;">No hay imágenes cargadas todavía.</div>';
+                if (applyBtn) { applyBtn.disabled = true; applyBtn.style.opacity = '0.55'; applyBtn.style.cursor = 'not-allowed'; }
+                return;
+            }
+
+            const monthLabel = pack.month || 'Enero 2027';
+            if (titleEl) titleEl.textContent = monthLabel;
+
+            const { matchedByCombo, tasks } = _matchPromoPackToProducts(pack);
+            const sortedNums = Object.keys(pack.combos).map(Number).sort((a, b) => a - b);
+            const matchedCombosCount = sortedNums.filter(n => (matchedByCombo[n] || []).length > 0).length;
+
+            if (summaryEl) {
+                summaryEl.innerHTML = `✅ ${matchedCombosCount}/${sortedNums.length} combos emparejados → <strong>${tasks.length} productos</strong> (1M, 2M y 3M)`;
+            }
+            if (badgeEl) {
+                const appliedAt = storeConfig && storeConfig.promosEnero2027ImagesAppliedAt;
+                if (appliedAt && monthLabel === 'Enero 2027') {
+                    const dt = new Date(appliedAt).toLocaleString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                    badgeEl.innerHTML = `✅ Subido el ${dt}`;
+                    badgeEl.style.background = 'rgba(34,197,94,0.18)';
+                    badgeEl.style.borderColor = 'rgba(34,197,94,0.5)';
+                    badgeEl.style.color = '#4ade80';
+                } else {
+                    badgeEl.innerHTML = `🎯 Listo para aplicar (${tasks.length} productos)`;
+                    badgeEl.style.background = 'rgba(56,189,248,0.16)';
+                    badgeEl.style.borderColor = 'rgba(56,189,248,0.45)';
+                    badgeEl.style.color = '#7dd3fc';
+                }
+            }
+
+            if (applyBtn) {
+                applyBtn.disabled = tasks.length === 0;
+                applyBtn.style.opacity = tasks.length === 0 ? '0.55' : '1';
+                applyBtn.style.cursor = tasks.length === 0 ? 'not-allowed' : 'pointer';
+                applyBtn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> SUBIR IMÁGENES ${monthLabel.toUpperCase()} (${tasks.length} productos)`;
+            }
+
+            grid.innerHTML = sortedNums.map(num => {
+                const entry = pack.combos[String(num)];
+                const matches = (matchedByCombo[num] || []).sort((a, b) => a.months - b.months);
+                const monthsTags = matches.map(m => `${m.months}M`).join(' · ');
+                const isMatched = matches.length > 0;
+                return `
+                    <div style="background:rgba(15,23,42,0.85); border:1px solid ${isMatched ? 'rgba(56,189,248,0.35)' : 'rgba(255,255,255,0.1)'}; border-radius:10px; padding:8px; display:flex; flex-direction:column; gap:6px; opacity:${isMatched ? '1' : '0.55'};">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <strong style="color:#fbbf24; font-size:0.8rem;">COMBO ${num}</strong>
+                            <span style="font-size:0.68rem; font-weight:800; padding:1px 6px; border-radius:999px; background:${isMatched ? 'rgba(34,197,94,0.18)' : 'rgba(148,163,184,0.15)'}; color:${isMatched ? '#4ade80' : '#94a3b8'};">
+                                ${isMatched ? `${matches.length} prod (${monthsTags})` : 'Sin promo activa'}
+                            </span>
+                        </div>
+                        <img src="${entry.image}" alt="Combo ${num}" style="width:100%; height:105px; object-fit:cover; border-radius:7px; background:#020617; border:1px solid rgba(255,255,255,0.08);">
+                        <div style="font-size:0.68rem; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${entry.file || ''}">
+                            ${entry.file || `Combo ${num}`}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        window.loadPrepackedPromosEnero2027 = async function () {
+            const grid = document.getElementById('promo-img-2027-grid');
+            const badgeEl = document.getElementById('promo-img-2027-badge');
+            if (grid) {
+                grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:2rem; color:#7dd3fc;"><i class="fa-solid fa-spinner fa-spin"></i> Cargando imágenes optimizadas de Enero 2027...</div>';
+            }
+            if (badgeEl) badgeEl.innerHTML = '⏳ Cargando Enero 2027...';
+            try {
+                const resp = await fetch('assets/promos-enero-2027.json?v=20270101');
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const data = await resp.json();
+                window._promoImages2027Pack = data;
+                window._renderPromosEnero2027Preview();
+            } catch (err) {
+                console.error('Error cargando promos-enero-2027.json:', err);
+                if (grid) {
+                    grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:2rem; color:#fca5a5;">⚠️ No se pudo cargar el paquete pre-empaquetado (${err.message}).<br><small style="color:#94a3b8;">Puedes usar el botón <strong>"Cargar Carpeta Local"</strong> arriba para seleccionar directamente la carpeta <code>Comprimido</code> de tu PC.</small></div>`;
+                }
+            }
+        };
+
+        window.loadPromosFromLocalFolder = async function (inputEl) {
+            const files = Array.from((inputEl && inputEl.files) || []).filter(f => /\.(jpe?g|png|webp)$/i.test(f.name));
+            if (inputEl) inputEl.value = '';
+            if (files.length === 0) return alert('No se encontraron imágenes (.jpg/.png/.webp) en la carpeta seleccionada.');
+
+            const grid = document.getElementById('promo-img-2027-grid');
+            if (grid) {
+                grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:2rem; color:#d8b4fe;"><i class="fa-solid fa-spinner fa-spin"></i> Comprimiendo ${files.length} imágenes de la carpeta...</div>`;
+            }
+
+            const compressToDataUrl = (file) => new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxW = 540;
+                        const scale = img.width > maxW ? (maxW / img.width) : 1;
+                        const w = Math.round(img.width * scale);
+                        const h = Math.round(img.height * scale);
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', 0.76));
+                    };
+                    img.onerror = reject;
+                    img.src = reader.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+
+            const combos = {};
+            let folderLabel = 'Carpeta Local';
+            for (const f of files) {
+                if (f.webkitRelativePath) {
+                    const parts = f.webkitRelativePath.split('/');
+                    if (parts.length >= 2) folderLabel = parts[0];
+                }
+                const m = f.name.trim().match(/^(\d{1,2})\b/);
+                if (!m) continue;
+                const comboNum = parseInt(m[1], 10);
+                try {
+                    const dataUri = await compressToDataUrl(f);
+                    combos[String(comboNum)] = { combo: comboNum, file: f.name, image: dataUri };
+                } catch (e) {
+                    console.warn('Error comprimiendo', f.name, e);
+                }
+            }
+
+            if (Object.keys(combos).length === 0) {
+                return alert('No se detectaron imágenes numeradas del 1 al 15 (ej: "1 NODOMOPOPAV_001.jpg").');
+            }
+
+            window._promoImages2027Pack = {
+                month: folderLabel,
+                generatedAt: Date.now(),
+                combos
+            };
+            window._renderPromosEnero2027Preview();
+        };
+
+        window.openPromosEnero2027Modal = function () {
+            const modal = document.getElementById('modal-promos-enero-2027');
+            if (!modal) return;
+            const progWrap = document.getElementById('promo-img-2027-progress-wrap');
+            if (progWrap) progWrap.style.display = 'none';
+            modal.style.display = 'flex';
+            window.loadPrepackedPromosEnero2027();
+        };
+
+        window.closePromosEnero2027Modal = function () {
+            const modal = document.getElementById('modal-promos-enero-2027');
+            if (modal) modal.style.display = 'none';
+        };
+
+        window.applyPromosEnero2027ImagesNow = async function () {
+            const pack = window._promoImages2027Pack;
+            if (!pack) return;
+            const { tasks } = _matchPromoPackToProducts(pack);
+            if (tasks.length === 0) {
+                return alert('No se encontraron productos de "Promociones del Mes" coincidentes con COMBO 1..15.');
+            }
+            const monthLabel = pack.month || 'Enero 2027';
+            const ok = confirm(
+                `🎆 ¿Subir y aplicar ahora las nuevas imágenes de Promociones (${monthLabel})?\n\n` +
+                `• Se actualizarán ${tasks.length} productos (Combo 1 al 15 en sus versiones de 1, 2 y 3 meses).\n` +
+                `• Solo se reemplaza la imagen (no se altera ningún precio, nombre ni stock).`
+            );
+            if (!ok) return;
+
+            const btn = document.getElementById('btn-apply-promos-enero-2027');
+            const progWrap = document.getElementById('promo-img-2027-progress-wrap');
+            const progText = document.getElementById('promo-img-2027-progress-text');
+            const progPct = document.getElementById('promo-img-2027-progress-pct');
+            const progBar = document.getElementById('promo-img-2027-progress-bar');
+
+            if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; }
+            if (progWrap) progWrap.style.display = 'block';
+
+            let token = null;
+            try {
+                const user = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
+                if (user) token = await user.getIdToken();
+            } catch (_) {}
+
+            let updated = 0;
+            let failed = 0;
+
+            for (let i = 0; i < tasks.length; i++) {
+                const t = tasks[i];
+                try {
+                    if (token) {
+                        const url = `https://streamingdpc-7e7fa-default-rtdb.firebaseio.com/products/${t.idx}/image.json?auth=${token}`;
+                        const resp = await fetch(url, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(t.image)
+                        });
+                        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                    } else if (typeof db !== 'undefined') {
+                        await db.ref(`products/${t.idx}/image`).set(t.image);
+                    } else {
+                        throw new Error('Firebase no disponible');
+                    }
+                    if (dynamicProducts[t.idx]) {
+                        dynamicProducts[t.idx].image = t.image;
+                    }
+                    updated++;
+                } catch (err) {
+                    console.warn(`Error subiendo imagen Combo ${t.combo} (#${t.idx}):`, err);
+                    failed++;
+                }
+
+                const pct = Math.round(((i + 1) / tasks.length) * 100);
+                if (progText) progText.textContent = `Subiendo Combo ${t.combo} (${t.months}M) — ${i + 1} / ${tasks.length}...`;
+                if (progPct) progPct.textContent = pct + '%';
+                if (progBar) progBar.style.width = pct + '%';
+            }
+
+            if (updated > 0 && monthLabel === 'Enero 2027') {
+                const nowTs = Date.now();
+                if (typeof storeConfig !== 'object' || !storeConfig) window.storeConfig = {};
+                storeConfig.promosEnero2027ImagesAppliedAt = nowTs;
+                try { await db.ref('storeConfig/promosEnero2027ImagesAppliedAt').set(nowTs); } catch (_) {}
+            }
+
+            if (typeof renderAdminList === 'function') renderAdminList();
+            window._renderPromosEnero2027Preview();
+
+            alert(
+                `🎉 ¡Imágenes de Promociones (${monthLabel}) actualizadas con éxito!\n\n` +
+                `• Productos actualizados (1M, 2M y 3M): ${updated}\n` +
+                `• Errores: ${failed}`
+            );
+        };
 
         // ── Módulo: Actualizar Nuevos Precios 2027 (Base Excel + Combos + 1M/2M/3M + Backup) ──
         window.PRICES_2027_PLATFORM_DEFS = [
