@@ -7793,6 +7793,9 @@
                 if (typeof window.processPendingStockDeductions === 'function') {
                     window.processPendingStockDeductions(data.sellerSales || {}, data.clientSales || {});
                 }
+                if (typeof window.autoPatchMissingComboImagesInFirebase === 'function') {
+                    window.autoPatchMissingComboImagesInFirebase();
+                }
             } else {
                 console.warn("Snapshot is EMPTY (null)!");
             }
@@ -9545,6 +9548,65 @@
             renderAdminList();
             saveProductsToStorage();
         }
+
+        window._missingComboImagesPatched = false;
+        window.autoPatchMissingComboImagesInFirebase = async function () {
+            if (window._missingComboImagesPatched) return;
+            if (!Array.isArray(dynamicProducts) || dynamicProducts.length === 0) return;
+            const user = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
+            if (!user) return;
+
+            const pickComboImg = (p) => {
+                if (!p || !p.name) return null;
+                const raw = String(p.image || '').trim();
+                const isBroken = !raw || raw.includes('logo_combo.jpg') || raw.includes('movie.png');
+                if (!isBroken) return null;
+                const base = String(p.name)
+                    .replace(/\s*\([123]\s*mes(?:es)?\)/gi, '')
+                    .toLowerCase()
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                if (/netflix\s*privad/.test(base) && /disney\s*privad/.test(base) && /prime/.test(base)) return 'assets/combos/netflix_privada_disney_privada_prime_video.webp';
+                if (/netflix\s*privad/.test(base) && /(hbo|max)/.test(base) && /prime/.test(base)) return 'assets/combos/netflix_privada_hbo_max_prime_video.webp';
+                if (/netflix\s*privad/.test(base) && /prime/.test(base) && !/disney|hbo|max|paramount|crunchy|vix/.test(base)) return 'assets/combos/netflix_privada_prime_video.webp';
+                if (/netflix/.test(base) && !/privad/.test(base) && /disney/.test(base) && /paramount/.test(base) && /crunchy/.test(base) && !/hbo|max|prime|vix/.test(base)) return 'assets/combos/netflix_disney_paramount_crunchyroll.webp';
+                if (/netflix/.test(base) && !/privad/.test(base) && /disney/.test(base) && /spotify/.test(base)) return 'assets/combos/netflix_disney_spotify.webp';
+                return null;
+            };
+
+            const patchPayload = {};
+            let count = 0;
+            dynamicProducts.forEach((p, idx) => {
+                const imgPath = pickComboImg(p);
+                if (imgPath) {
+                    patchPayload[`${idx}/image`] = imgPath;
+                    p.image = imgPath;
+                    count++;
+                }
+            });
+
+            window._missingComboImagesPatched = true;
+            if (count === 0) return;
+
+            try {
+                const token = await user.getIdToken();
+                const resp = await fetch(`https://streamingdpc-7e7fa-default-rtdb.firebaseio.com/products.json?auth=${token}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(patchPayload)
+                });
+                if (resp.ok) {
+                    console.log(`[Auto-Combo-Images] ✅ ${count} imágenes faltantes de combos guardadas en Firebase.`);
+                    if (typeof renderAdminList === 'function') renderAdminList();
+                } else {
+                    window._missingComboImagesPatched = false;
+                }
+            } catch (err) {
+                window._missingComboImagesPatched = false;
+                console.warn('[Auto-Combo-Images] Error guardando imágenes faltantes:', err);
+            }
+        };
 
         // ── Módulo: Subir Imágenes Promociones Enero 2027 (y cualquier carpeta mensual) ──
         window._promoImages2027Pack = null;

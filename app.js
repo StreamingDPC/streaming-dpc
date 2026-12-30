@@ -1313,6 +1313,35 @@ function renderProducts(category) {
     renderProductCards(filtered, 'No hay pantallas disponibles en esta categoría.');
 }
 
+function resolveComboFallbackImage(product) {
+    if (!product || !product.name) return '';
+    const raw = String(product.image || '').trim();
+    const isBrokenOrEmpty = !raw || raw.includes('logo_combo.jpg') || raw.includes('movie.png');
+    if (!isBrokenOrEmpty) return raw;
+    const base = String(product.name)
+        .replace(/\s*\([123]\s*mes(?:es)?\)/gi, '')
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    if (/netflix\s*privad/.test(base) && /disney\s*privad/.test(base) && /prime/.test(base)) {
+        return 'assets/combos/netflix_privada_disney_privada_prime_video.webp';
+    }
+    if (/netflix\s*privad/.test(base) && /(hbo|max)/.test(base) && /prime/.test(base)) {
+        return 'assets/combos/netflix_privada_hbo_max_prime_video.webp';
+    }
+    if (/netflix\s*privad/.test(base) && /prime/.test(base) && !/disney|hbo|max|paramount|crunchy|vix/.test(base)) {
+        return 'assets/combos/netflix_privada_prime_video.webp';
+    }
+    if (/netflix/.test(base) && !/privad/.test(base) && /disney/.test(base) && /paramount/.test(base) && /crunchy/.test(base) && !/hbo|max|prime|vix/.test(base)) {
+        return 'assets/combos/netflix_disney_paramount_crunchyroll.webp';
+    }
+    if (/netflix/.test(base) && !/privad/.test(base) && /disney/.test(base) && /spotify/.test(base)) {
+        return 'assets/combos/netflix_disney_spotify.webp';
+    }
+    return raw;
+}
+
 function renderProductCards(productList, emptyMessage) {
     productsGrid.innerHTML = '';
     if (!productList || productList.length === 0) {
@@ -1334,8 +1363,9 @@ function renderProductCards(productList, emptyMessage) {
         product._usingReserve = null;
         const card = document.createElement('div');
         card.className = 'product-card';
-        // Usar imagen por defecto si no tiene
-        const imgUrl = product.image || 'https://img.icons8.com/color/96/movie.png';
+        // Usar imagen generada de combo si faltaba o estaba rota (assets/logo_combo.jpg)
+        const resolvedImg = resolveComboFallbackImage(product);
+        const imgUrl = resolvedImg || 'https://img.icons8.com/color/96/movie.png';
         const rawBasePrice = getPrice(product);
         const promosActive = storeConfig.promoDiscountsEnabled !== false;
         const clientDiscountPct = promosActive ? (parseFloat(product.clientDiscountPercent) || 0) : 0;
