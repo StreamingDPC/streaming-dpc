@@ -26082,12 +26082,56 @@
                 const clientGroups = {};
                 excelRecords.forEach(r => {
                     const normName = normalizeClientNameKey(r.clientName);
+                    const sellerKey = (r.seller || 'Página Web Oficial').trim().toLowerCase();
                     const startKey = r.startMs ? new Date(r.startMs).toISOString().split('T')[0] : (r.fecha || 'nostart');
                     const expKey = r.expMs ? new Date(r.expMs).toISOString().split('T')[0] : (r.fin || 'nodate');
-                    const groupKey = r.phone + '__' + (normName || 'cliente') + '__' + startKey + '__' + expKey;
+                    const groupKey = sellerKey + '__' + r.phone + '__' + (normName || 'cliente') + '__' + startKey + '__' + expKey;
                     if (!clientGroups[groupKey]) clientGroups[groupKey] = [];
                     clientGroups[groupKey].push(r);
                 });
+
+                const isDirectSellerName = (name) => {
+                    const n = String(name || '').trim();
+                    return !n || n === 'Página Web Oficial' || n === 'Admin' || n === 'Directo';
+                };
+                const platMatchesGlobal = (slotPlat, sheetMeta) => {
+                    const pLow = String(slotPlat || '').toLowerCase();
+                    return sheetMeta.matchKeys.some(k => pLow.includes(k));
+                };
+                const getSaleEmailsGlobal = (s) => {
+                    if (!s) return [];
+                    const sItems = Array.isArray(s.items) ? s.items : Object.values(s.items || {});
+                    return [
+                        s.email,
+                        ...sItems.flatMap(it => {
+                            const specs = Array.isArray(it?.specificEmails) ? it.specificEmails : Object.values(it?.specificEmails || {});
+                            return [it?.email, ...specs.map(sp => sp?.email)];
+                        })
+                    ].filter(Boolean).map(e => String(e).trim().toLowerCase());
+                };
+                const saleMatchesExcelRecGlobal = (s, rec) => {
+                    if (!s || !rec) return false;
+                    const sEmails = getSaleEmailsGlobal(s);
+                    const recEmail = (rec.email || '').trim().toLowerCase();
+                    if (recEmail && sEmails.includes(recEmail)) return true;
+                    const sDate = s.date || s.fechaCompraOriginal;
+                    const sItems = Array.isArray(s.items) ? s.items : Object.values(s.items || {});
+                    const platOk = sItems.some(it => {
+                        const itPlat = it?.name || '';
+                        const specs = Array.isArray(it?.specificEmails) ? it.specificEmails : Object.values(it?.specificEmails || {});
+                        return platMatchesGlobal(itPlat, rec.sheetMeta) || specs.some(sp => platMatchesGlobal(sp?.platform, rec.sheetMeta));
+                    });
+                    return platOk && sameDate(sDate, rec.startMs) && sameDate(s.expirationDate, rec.expMs);
+                };
+                const saleBelongsToDirectInExcel = (sale, phoneVal, clientNameVal) => {
+                    return excelRecords.some(rec => {
+                        const rPhone = window.sanitizePhone ? window.sanitizePhone(rec.phone) : (rec.phone || '').replace(/\D/g, '');
+                        if (rPhone !== phoneVal) return false;
+                        if (!clientNamesMatch(rec.clientName, clientNameVal)) return false;
+                        if (!isDirectSellerName(rec.seller)) return false;
+                        return saleMatchesExcelRecGlobal(sale, rec);
+                    });
+                };
 
                 const updates = {};
                 let updatedClientsCount = 0;
@@ -26135,10 +26179,15 @@
                                 targetSales[k] = JSON.parse(JSON.stringify(s));
                             }
                         });
-                        // Limpiar duplicado de clientSales para este cliente específico
+                        // Limpiar duplicado de clientSales SOLO si corresponde exactamente a esta misma venta
                         if (window.allClientSalesMap && window.allClientSalesMap[phone]) {
                             Object.keys(window.allClientSalesMap[phone]).forEach(ck => {
-                                if (clientNamesMatch(window.allClientSalesMap[phone][ck]?.clientName, groupClientName)) {
+                                const cs = window.allClientSalesMap[phone][ck];
+                                if (
+                                    clientNamesMatch(cs?.clientName, groupClientName) &&
+                                    phoneRecs.some(rec => saleMatchesExcelRecGlobal(cs, rec)) &&
+                                    !saleBelongsToDirectInExcel(cs, phone, groupClientName)
+                                ) {
                                     updates[`clientSales/${phone}/${ck}`] = null;
                                 }
                             });
@@ -26206,7 +26255,7 @@
                     };
 
                     const candidateKeys = existingSaleKeys.filter(k => {
-                        if (matchedSaleKeysInThisRun.has(k)) return false;
+                        if (matchedSaleKeysInThisRun.has(storePrefix + '::' + k)) return false;
                         const s = targetSales[k];
                         if (!s) return false;
                         const sMainEmail = (s.email || '').trim().toLowerCase();
@@ -26254,7 +26303,7 @@
                     }
 
                     if (matchingSaleKey) {
-                        matchedSaleKeysInThisRun.add(matchingSaleKey);
+                        matchedSaleKeysInThisRun.add(storePrefix + '::' + matchingSaleKey);
                         // CASO 1: Coincide venta previa -> Actualizar y preservar
                         const targetSale = targetSales[matchingSaleKey];
                         const prevExpMs = Number(targetSale.expirationDate) || 0;
@@ -26339,7 +26388,7 @@
                         // Enviar otras ventas al historial o limpiar fantasmas (protegiendo las de otros grupos activos)
                         existingSaleKeys.forEach(otherKey => {
                             if (otherKey === matchingSaleKey) return;
-                            if (matchedSaleKeysInThisRun.has(otherKey)) return;
+                            if (matchedSaleKeysInThisRun.has(storePrefix + '::' + otherKey)) return;
                             const other = targetSales[otherKey];
                             if (!other) return;
                             const otherEmails = getSaleEmails(other);
@@ -26356,7 +26405,7 @@
                     } else {
                         // CASO 2: No coincide venta previa -> ventas anteriores a historial y crear registro verificado
                         existingSaleKeys.forEach(oldKey => {
-                            if (matchedSaleKeysInThisRun.has(oldKey)) return;
+                            if (matchedSaleKeysInThisRun.has(storePrefix + '::' + oldKey)) return;
                             const oldSale = targetSales[oldKey];
                             if (!oldSale) return;
                             const oldEmails = getSaleEmails(oldSale);
@@ -26372,7 +26421,7 @@
                         });
 
                         const verifiedKey = 'excel_' + phone + '_' + slugName;
-                        matchedSaleKeysInThisRun.add(verifiedKey);
+                        matchedSaleKeysInThisRun.add(storePrefix + '::' + verifiedKey);
                         const newSaleObj = {
                             clientName: firstRec.clientName,
                             clientPhone: phone,

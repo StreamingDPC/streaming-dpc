@@ -853,17 +853,64 @@ async function syncExcelToFirebase(customBuffer = null) {
     _dynamicIndividualCatalog = buildDynamicIndividualCatalog(rawProducts);
     const dynamicCombos = buildDynamicComboCatalog(rawProducts);
 
-    // Agrupar pantallas del Excel por (teléfono + cliente normalizado + fecha de inicio + fecha de fin)
-    // para que cuando sea el mismo cliente pero fechas diferentes las pantallas queden divididas individualmente y no en combo.
+    // Agrupar pantallas del Excel por (vendedor + teléfono + cliente normalizado + fecha de inicio + fecha de fin)
+    // para que cuando sea el mismo cliente con distinto vendedor o fechas diferentes queden en sus respectivos registros sin borrarse entre sí.
     const clientGroups = {};
     for (const rec of excelRecords) {
         const normName = normalizeClientNameKey(rec.clientName);
+        const sellerKey = (rec.seller || 'Página Web Oficial').trim().toLowerCase();
         const startKey = rec.startMs ? new Date(rec.startMs).toISOString().split('T')[0] : (rec.fecha || 'nostart');
         const expKey = rec.expMs ? new Date(rec.expMs).toISOString().split('T')[0] : (rec.fin || 'nodate');
-        const groupKey = rec.phone + '__' + (normName || 'cliente') + '__' + startKey + '__' + expKey;
+        const groupKey = sellerKey + '__' + rec.phone + '__' + (normName || 'cliente') + '__' + startKey + '__' + expKey;
         if (!clientGroups[groupKey]) clientGroups[groupKey] = [];
         clientGroups[groupKey].push(rec);
     }
+
+    const isDirectSellerName = (name) => {
+        const n = String(name || '').trim();
+        return !n || n === 'Página Web Oficial' || n === 'Admin' || n === 'Directo';
+    };
+
+    const getSaleEmailsHelper = (s) => {
+        if (!s) return [];
+        const sItems = Array.isArray(s.items) ? s.items : Object.values(s.items || {});
+        return [
+            s.email,
+            ...sItems.flatMap(it => {
+                const specs = Array.isArray(it?.specificEmails) ? it.specificEmails : Object.values(it?.specificEmails || {});
+                return [it?.email, ...specs.map(sp => sp?.email)];
+            })
+        ].filter(Boolean).map(e => String(e).trim().toLowerCase());
+    };
+
+    const saleMatchesExcelRecord = (s, rec) => {
+        if (!s || !rec) return false;
+        const sEmails = getSaleEmailsHelper(s);
+        const recEmail = (rec.email || '').trim().toLowerCase();
+        if (recEmail && sEmails.includes(recEmail)) return true;
+        const sDate = s.date || s.fechaCompraOriginal;
+        const sItems = Array.isArray(s.items) ? s.items : Object.values(s.items || {});
+        const platOk = sItems.some(it => {
+            const itPlat = it?.name || '';
+            const specs = Array.isArray(it?.specificEmails) ? it.specificEmails : Object.values(it?.specificEmails || {});
+            return platformMatches(itPlat, rec.sheetMeta) || specs.some(sp => platformMatches(sp?.platform, rec.sheetMeta));
+        });
+        return platOk && sameDate(sDate, rec.startMs) && sameDate(s.expirationDate, rec.expMs);
+    };
+
+    const saleBelongsToStoreInExcel = (sale, phoneVal, clientNameVal, storeSellerName) => {
+        const targetIsDirect = isDirectSellerName(storeSellerName);
+        return excelRecords.some(rec => {
+            if (sanitizePhone(rec.phone) !== phoneVal) return false;
+            if (!clientNamesMatch(rec.clientName, clientNameVal)) return false;
+            const recIsDirect = isDirectSellerName(rec.seller);
+            if (targetIsDirect !== recIsDirect) return false;
+            if (!targetIsDirect && String(rec.seller || '').trim().toLowerCase() !== String(storeSellerName || '').trim().toLowerCase()) {
+                return false;
+            }
+            return saleMatchesExcelRecord(sale, rec);
+        });
+    };
 
     let updatedClientsCount = 0;
     let updatedScreensCount = 0;
@@ -892,7 +939,17 @@ async function syncExcelToFirebase(customBuffer = null) {
 
         // 2. Determinar si esta cartera de ventas pertenece a un vendedor o es venta directa
         const sName = (firstRec.seller || '').trim();
-        const isSellerSale = Boolean(sName && sName !== 'Página Web Oficial' && sName !== 'Admin' && sName !== 'Directo');
+        const isSellerSale = !isDirectSellerName(sName);
+        const storeTag = isSellerSale ? ('seller:' + sName) : ('client:' + phone);
+
+        // Fechas provenientes del Excel para este grupo (necesarias antes de limpiar duplicados cruzados)
+        const maxStartMs = Math.max(0, ...phoneRecs.map(r => Number(r.startMs) || 0));
+        const excelStartMs = maxStartMs > 0 ? maxStartMs : (firstRec.startMs || Date.now());
+        const maxExpMs = Math.max(0, ...phoneRecs.map(r => Number(r.expMs) || 0));
+        const excelExpMs = maxExpMs > 0 ? maxExpMs : (firstRec.expMs || (excelStartMs + 30 * 86400000));
+        const nowMs = Date.now();
+
+        const saleDuplicatesThisGroup = (s) => phoneRecs.some(rec => saleMatchesExcelRecord(s, rec));
 
         // Buscar ventas existentes del cliente en su contenedor respectivo:
         // Si es vendedor -> sellerSales[sName]
@@ -902,10 +959,17 @@ async function syncExcelToFirebase(customBuffer = null) {
         if (isSellerSale) {
             if (!sellerSales[sName]) sellerSales[sName] = {};
             targetStore = sellerSales[sName];
-            // Eliminar cualquier duplicado accidental de este cliente específico en clientSales
+            // Eliminar SOLO si existe un duplicado accidental de ESTA MISMA VENTA en clientSales
+            // (nunca borrar otras compras legítimas que el mismo cliente tenga directo con el Admin/Maac)
             if (clientSales[phone]) {
                 for (const k of Object.keys(clientSales[phone])) {
-                    if (clientNamesMatch(clientSales[phone][k]?.clientName, groupClientName)) {
+                    if (matchedSaleKeysInThisRun.has('client:' + phone + '::' + k)) continue;
+                    const cs = clientSales[phone][k];
+                    if (
+                        clientNamesMatch(cs?.clientName, groupClientName) &&
+                        saleDuplicatesThisGroup(cs) &&
+                        !saleBelongsToStoreInExcel(cs, phone, groupClientName, 'Página Web Oficial')
+                    ) {
                         delete clientSales[phone][k];
                     }
                 }
@@ -916,11 +980,19 @@ async function syncExcelToFirebase(customBuffer = null) {
         } else {
             if (!clientSales[phone]) clientSales[phone] = {};
             targetStore = clientSales[phone];
-            // Limpiar de sellerSales si existiera duplicado accidental de este cliente específico
+            // Limpiar de sellerSales SOLO si existiera un duplicado accidental de ESTA MISMA VENTA
+            // (nunca borrar otras compras legítimas que el mismo cliente tenga bajo un vendedor, ej: Adriana)
             for (const s of Object.keys(sellerSales)) {
                 if (sellerSales[s]) {
                     for (const k of Object.keys(sellerSales[s])) {
-                        if (sanitizePhone(sellerSales[s][k]?.clientPhone) === phone && clientNamesMatch(sellerSales[s][k]?.clientName, groupClientName)) {
+                        if (matchedSaleKeysInThisRun.has('seller:' + s + '::' + k)) continue;
+                        const ss = sellerSales[s][k];
+                        if (
+                            sanitizePhone(ss?.clientPhone) === phone &&
+                            clientNamesMatch(ss?.clientName, groupClientName) &&
+                            saleDuplicatesThisGroup(ss) &&
+                            !saleBelongsToStoreInExcel(ss, phone, groupClientName, s)
+                        ) {
                             delete sellerSales[s][k];
                         }
                     }
@@ -935,13 +1007,6 @@ async function syncExcelToFirebase(customBuffer = null) {
             if (sanitizePhone(s.clientPhone) !== phone) return false;
             return clientNamesMatch(s.clientName, groupClientName);
         });
-
-        // Fechas provenientes del Excel para este cliente (todas las fechas de inicio y fin deben coincidir con el Excel)
-        const maxStartMs = Math.max(0, ...phoneRecs.map(r => Number(r.startMs) || 0));
-        const excelStartMs = maxStartMs > 0 ? maxStartMs : (firstRec.startMs || Date.now());
-        const maxExpMs = Math.max(0, ...phoneRecs.map(r => Number(r.expMs) || 0));
-        const excelExpMs = maxExpMs > 0 ? maxExpMs : (firstRec.expMs || (excelStartMs + 30 * 86400000));
-        const nowMs = Date.now();
 
         // Ordenar siempre de la venta más reciente a la más antigua (por fechaCompraOriginal y clave push de Firebase)
         const sortByRecent = (keys) => [...keys].sort((a, b) => {
@@ -1006,7 +1071,7 @@ async function syncExcelToFirebase(customBuffer = null) {
 
         for (const pool of searchPools) {
             const candidateKeys = pool.filter(k => {
-                if (matchedSaleKeysInThisRun.has(k)) return false;
+                if (matchedSaleKeysInThisRun.has(storeTag + '::' + k)) return false;
                 const s = targetStore[k];
                 if (!s) return false;
                 const sMainEmail = (s.email || '').trim().toLowerCase();
@@ -1101,7 +1166,7 @@ async function syncExcelToFirebase(customBuffer = null) {
             // ============================================================
             // CASO 1: VENTA COINCIDENTE ENCONTRADA -> ACTUALIZAR Y PRESERVAR
             // ============================================================
-            matchedSaleKeysInThisRun.add(matchingSaleKey);
+            matchedSaleKeysInThisRun.add(storeTag + '::' + matchingSaleKey);
             const sale = targetStore[matchingSaleKey];
             const prevExpMs = Number(sale.expirationDate) || 0;
             if (prevExpMs > 0 && excelExpMs > prevExpMs + 5 * 86400000) {
@@ -1449,7 +1514,7 @@ async function syncExcelToFirebase(customBuffer = null) {
             // Si es otra venta real anterior -> pasarla al historial expirándola (expirationDate en el pasado)
             for (const otherKey of existingSaleKeys) {
                 if (otherKey === matchingSaleKey) continue;
-                if (matchedSaleKeysInThisRun.has(otherKey)) continue;
+                if (matchedSaleKeysInThisRun.has(storeTag + '::' + otherKey)) continue;
                 const otherSale = targetStore[otherKey];
                 if (!otherSale) continue;
 
@@ -1479,7 +1544,7 @@ async function syncExcelToFirebase(customBuffer = null) {
             // ============================================================
             resetProfileAttempts();
             for (const oldKey of existingSaleKeys) {
-                if (matchedSaleKeysInThisRun.has(oldKey)) continue;
+                if (matchedSaleKeysInThisRun.has(storeTag + '::' + oldKey)) continue;
                 const oldSale = targetStore[oldKey];
                 if (!oldSale) continue;
                 const oldEmails = getSaleEmails(oldSale);
@@ -1495,7 +1560,7 @@ async function syncExcelToFirebase(customBuffer = null) {
 
             // Crear el registro verificado del Excel con clave estable y única para este cliente
             const verifiedSaleKey = 'excel_' + phone + '_' + slugName;
-            matchedSaleKeysInThisRun.add(verifiedSaleKey);
+            matchedSaleKeysInThisRun.add(storeTag + '::' + verifiedSaleKey);
             let newItems = [];
             if (phoneRecs.length > 1) {
                 const comboName = formatComboNameFromSlots(phoneRecs);
