@@ -458,8 +458,16 @@ function setupConfigUI() {
     const featuredContainer = document.getElementById('featured-hero-container');
     if (featuredContainer) {
         let banners = storeConfig.mainBanners || [];
+        const bannersSig = JSON.stringify({ enabled: !!storeConfig.mainBannerEnabled, banners });
 
         if (storeConfig.mainBannerEnabled && banners.length > 0) {
+            // Evitar destruir y reiniciar el carrusel/video cuando storeConfig cambia por otro campo (ej. Excel Sync, Santa Fly, etc.)
+            if (featuredContainer.dataset.bannersSig === bannersSig && featuredContainer.querySelector('.featured-slider')) {
+                featuredContainer.style.display = 'block';
+                const heroTitleCont = document.querySelector('.hero');
+                if (heroTitleCont) heroTitleCont.style.display = 'none';
+            } else {
+            featuredContainer.dataset.bannersSig = bannersSig;
             let slidesHtml = '';
             banners.forEach((b, idx) => {
                 const badge = b.badge || 'GRAN ESTRENO';
@@ -505,7 +513,7 @@ function setupConfigUI() {
                 const isDirectPlayableVideo = /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(btnLink) && !btnLink.includes('youtu');
                 const safeVideoSrc = isDirectPlayableVideo ? encodeURI(btnLink).replace(/"/g, '&quot;') : '';
                 const bgVideoHtml = isDirectPlayableVideo
-                    ? `<video class="featured-bg-video" data-src="${safeVideoSrc}" poster="${img}" muted playsinline preload="none"></video>`
+                    ? `<video class="featured-bg-video" data-src="${safeVideoSrc}" poster="${img}" muted playsinline webkit-playsinline preload="none"></video>`
                     : '';
 
                 slidesHtml += `
@@ -579,7 +587,9 @@ function setupConfigUI() {
 
             // Inicializar motor estilo plataforma streaming (autoplay tráiler + rotación automática + pausa/detener/sonido)
             initHeroTrailerPlayback();
+            }
         } else {
+            featuredContainer.dataset.bannersSig = '';
             if (window.bannerIntervalId) clearTimeout(window.bannerIntervalId);
             featuredContainer.style.display = 'none';
             const heroTitleCont = document.querySelector('.hero');
@@ -759,18 +769,53 @@ function activateCurrentHeroSlidePlayback() {
 
     const dataSrc = video.getAttribute('data-src');
     if (dataSrc && (!video.getAttribute('src') || video.getAttribute('src') !== dataSrc)) {
+        video.preload = 'auto';
         video.setAttribute('src', dataSrc);
+        try { video.load(); } catch (_) {}
     }
 
-    video.muted = st.muted;
-    video.playsInline = true;
+    // Precargar metadatos del siguiente slide con video para transición instantánea
+    if (slides.length > 1) {
+        const nextSlide = slides[(activeIdx + 1) % slides.length];
+        const nextVid = nextSlide ? nextSlide.querySelector('.featured-bg-video') : null;
+        if (nextVid) {
+            const nextSrc = nextVid.getAttribute('data-src');
+            if (nextSrc && !nextVid.getAttribute('src')) {
+                nextVid.preload = 'metadata';
+                nextVid.setAttribute('src', nextSrc);
+            }
+        }
+    }
 
-    video.onplaying = () => {
-        if (!st.stopped) video.classList.add('is-playing');
+    video.defaultMuted = true;
+    video.muted = st.muted;
+    if (st.muted) video.setAttribute('muted', '');
+    else video.removeAttribute('muted');
+    video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+
+    let advanceScheduledOnPlay = false;
+    const markVisibleAndSchedule = () => {
+        if (st.stopped || !activeSlide.classList.contains('active')) return;
+        video.classList.add('is-playing');
+        // En modo silenciado (preview), contar los 18s a partir de que el video realmente arrancó
+        if (st.muted && !advanceScheduledOnPlay) {
+            advanceScheduledOnPlay = true;
+            scheduleNextHeroSlide(18000);
+        }
+    };
+
+    video.onplaying = markVisibleAndSchedule;
+    video.onloadeddata = () => {
+        if (!video.paused && !st.stopped) markVisibleAndSchedule();
+    };
+    video.ontimeupdate = () => {
+        if (video.currentTime > 0.05 && !st.stopped) markVisibleAndSchedule();
     };
     video.onerror = () => {
         video.classList.remove('is-playing');
-        scheduleNextHeroSlide(10000);
+        scheduleNextHeroSlide(8000);
     };
     video.onended = () => {
         video.classList.remove('is-playing');
@@ -784,28 +829,55 @@ function activateCurrentHeroSlidePlayback() {
         }
     };
 
-    // Pequeña transición de 350ms como Netflix antes de iniciar el tráiler
-    st.playTimerId = setTimeout(() => {
+    const attemptPlay = () => {
         if (st.paused || st.stopped || st.modalPaused || document.hidden) return;
         if (!activeSlide.classList.contains('active')) return;
+        if (video.readyState >= 2 && !video.paused) {
+            markVisibleAndSchedule();
+            return;
+        }
         const playPromise = video.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-            playPromise.catch(() => {
-                // Si el navegador bloquea con sonido activado, reintentar en silencio automáticamente
-                if (!video.muted) {
-                    st.muted = true;
-                    video.muted = true;
-                    updateHeroTrailerControlsUI();
-                    video.play().catch(() => {});
+        if (playPromise && typeof playPromise.then === 'function') {
+            playPromise.then(() => {
+                if (video.readyState >= 2) markVisibleAndSchedule();
+            }).catch(() => {
+                // Si el navegador bloquea con sonido activado o por política de energía, forzar silencio y reintentar
+                st.muted = true;
+                video.defaultMuted = true;
+                video.muted = true;
+                video.setAttribute('muted', '');
+                updateHeroTrailerControlsUI();
+                const retry = video.play();
+                if (retry && typeof retry.catch === 'function') {
+                    retry.catch(() => {
+                        // Último recurso: arrancar en el primer toque/clic del usuario en la página
+                        if (!window._heroGestureHooked) {
+                            window._heroGestureHooked = true;
+                            const unlock = () => {
+                                window._heroGestureHooked = false;
+                                document.removeEventListener('pointerdown', unlock, true);
+                                document.removeEventListener('touchstart', unlock, true);
+                                const curVid = document.querySelector('.featured-slide.active .featured-bg-video');
+                                if (curVid && !window._heroTrailerState.paused && !window._heroTrailerState.stopped) {
+                                    curVid.muted = window._heroTrailerState.muted;
+                                    curVid.play().catch(() => {});
+                                }
+                            };
+                            document.addEventListener('pointerdown', unlock, true);
+                            document.addEventListener('touchstart', unlock, true);
+                        }
+                    });
                 }
             });
         }
-        // En modo silenciado (preview), avanza al siguiente tráiler a los 18s (o antes si termina).
-        // Si el usuario activó sonido para verlo completo, espera a que termine el video (onended).
-        if (st.muted) {
-            scheduleNextHeroSlide(18000);
+        // Tope de seguridad (24s) por si una conexión muy lenta tarda demasiado en arrancar
+        if (st.muted && !advanceScheduledOnPlay) {
+            scheduleNextHeroSlide(24000);
         }
-    }, 350);
+    };
+
+    // Pequeña transición de 250ms antes de iniciar el tráiler
+    st.playTimerId = setTimeout(attemptPlay, 250);
 }
 
 window.initHeroTrailerPlayback = function () {
