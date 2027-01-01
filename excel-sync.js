@@ -196,20 +196,27 @@ function parseExcelDateStr(dateStr, isEnd = false, startRefMs = null) {
             let year = m[3] ? parseInt(m[3], 10) : now.getFullYear();
             if (year < 100) year += 2000;
 
-            if (!m[3] && isEnd) {
-                if (startRefMs) {
-                    const sDate = new Date(startRefMs);
-                    const sMonth = sDate.getMonth();
-                    const sYear = sDate.getFullYear();
-                    if (month < sMonth || (month === sMonth && day < sDate.getDate())) {
-                        year = sYear + 1;
+            if (!m[3]) {
+                if (isEnd) {
+                    if (startRefMs) {
+                        const sDate = new Date(startRefMs);
+                        const sMonth = sDate.getMonth();
+                        const sYear = sDate.getFullYear();
+                        if (month < sMonth || (month === sMonth && day < sDate.getDate())) {
+                            year = sYear + 1;
+                        } else {
+                            year = sYear;
+                        }
                     } else {
-                        year = sYear;
+                        const candidateMs = new Date(year, month, day, 23, 59, 59, 999).getTime();
+                        if (candidateMs < now.getTime() - 45 * 86400000) {
+                            year = now.getFullYear() + 1;
+                        }
                     }
                 } else {
-                    const candidateMs = new Date(year, month, day, 23, 59, 59, 999).getTime();
-                    if (candidateMs < now.getTime() - 45 * 86400000) {
-                        year = now.getFullYear() + 1;
+                    const candidateStartMs = new Date(year, month, day, 12, 0, 0, 0).getTime();
+                    if (candidateStartMs > now.getTime() + 30 * 86400000) {
+                        year = now.getFullYear() - 1;
                     }
                 }
             }
@@ -229,20 +236,27 @@ function parseExcelDateStr(dateStr, isEnd = false, startRefMs = null) {
         let year = m[3] ? parseInt(m[3], 10) : now.getFullYear();
         if (year < 100) year += 2000;
         if (month >= 0 && month <= 11 && day >= 1 && day <= 31) {
-            if (!m[3] && isEnd) {
-                if (startRefMs) {
-                    const sDate = new Date(startRefMs);
-                    const sMonth = sDate.getMonth();
-                    const sYear = sDate.getFullYear();
-                    if (month < sMonth || (month === sMonth && day < sDate.getDate())) {
-                        year = sYear + 1;
+            if (!m[3]) {
+                if (isEnd) {
+                    if (startRefMs) {
+                        const sDate = new Date(startRefMs);
+                        const sMonth = sDate.getMonth();
+                        const sYear = sDate.getFullYear();
+                        if (month < sMonth || (month === sMonth && day < sDate.getDate())) {
+                            year = sYear + 1;
+                        } else {
+                            year = sYear;
+                        }
                     } else {
-                        year = sYear;
+                        const candidateMs = new Date(year, month, day, 23, 59, 59, 999).getTime();
+                        if (candidateMs < now.getTime() - 45 * 86400000) {
+                            year = now.getFullYear() + 1;
+                        }
                     }
                 } else {
-                    const candidateMs = new Date(year, month, day, 23, 59, 59, 999).getTime();
-                    if (candidateMs < now.getTime() - 45 * 86400000) {
-                        year = now.getFullYear() + 1;
+                    const candidateStartMs = new Date(year, month, day, 12, 0, 0, 0).getTime();
+                    if (candidateStartMs > now.getTime() + 30 * 86400000) {
+                        year = now.getFullYear() - 1;
                     }
                 }
             }
@@ -266,28 +280,21 @@ function parseExcelCellDate(formattedStr, rawVal, isEnd = false, startRefMs = nu
         const month = adj.getMonth();
         const day = adj.getDate();
 
-        if (isEnd) {
-            if (year > now.getFullYear()) {
-                // Año futuro explícito en Excel (ej: 30-dic-2027, 2028...) -> respetar siempre
-                return new Date(year, month, day, 23, 59, 59, 999).getTime();
-            }
-            const hasExplicitYearInText = /\b20\d{2}\b/.test(String(formattedStr || ''));
-            let candidateMs = new Date(year, month, day, 23, 59, 59, 999).getTime();
-            if (!hasExplicitYearInText) {
-                if (startRefMs) {
-                    const sDate = new Date(startRefMs);
-                    if (candidateMs < startRefMs && (month < sDate.getMonth() || (month === sDate.getMonth() && day < sDate.getDate()))) {
-                        year = Math.max(now.getFullYear(), sDate.getFullYear()) + 1;
-                    }
-                } else if (candidateMs < now.getTime() - 45 * 86400000) {
-                    year = now.getFullYear() + 1;
-                }
-            }
-            return new Date(year, month, day, 23, 59, 59, 999).getTime();
-        } else if (year > now.getFullYear()) {
-            // Fecha de inicio explícita en año futuro (ej: 2027) -> respetar
+        if (!isEnd) {
+            // Respetar siempre el año real guardado en la celda de Excel (ej: 1-Dec-2026 no salta a 2027)
             return new Date(year, month, day, 12, 0, 0, 0).getTime();
         }
+
+        const hasExplicitYearInText = /\b20\d{2}\b/.test(String(formattedStr || ''));
+        const candidateMs = new Date(year, month, day, 23, 59, 59, 999).getTime();
+        if (!hasExplicitYearInText && startRefMs && candidateMs < startRefMs) {
+            // Si Excel guardó un año anterior al inicio (ej: inicio 21-sep-2026 y fin 21-ene-2026), corregir al año siguiente al inicio
+            const sDate = new Date(startRefMs);
+            year = sDate.getFullYear() + 1;
+        } else if (!hasExplicitYearInText && !startRefMs && candidateMs < now.getTime() - 45 * 86400000) {
+            year = now.getFullYear() + 1;
+        }
+        return new Date(year, month, day, 23, 59, 59, 999).getTime();
     }
     return parseExcelDateStr(formattedStr, isEnd, startRefMs);
 }
