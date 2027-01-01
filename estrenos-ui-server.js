@@ -20,6 +20,7 @@ const CONFIG_PATH = path.join(__dirname, 'sync-config.json');
 const PANEL_HTML_PATH = path.join(__dirname, 'estrenos-panel.html');
 const BANNERS_JSON_PATH = path.join(__dirname, 'banners-month.json');
 const VIDEO_EXT_RE = /\.(mp4|webm|mov)$/i;
+const IMAGE_EXT_RE = /\.(jpe?g|png|webp)$/i;
 const MONTH_NAMES = [
     'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
     'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
@@ -27,6 +28,7 @@ const MONTH_NAMES = [
 
 const DEFAULT_CONFIG = {
     sourceRoot: 'D:\\Varios\\Netflix\\Netflix y Prime\\Enero 2024\\Proyectos\\Publicidad',
+    imagesRoot: 'D:\\Varios\\Netflix\\Netflix y Prime\\Enero 2024\\Proyectos\\Imagen\\2027',
     defaultYear: '2027',
     videosRoot: path.join(__dirname, 'videos'),
     lastSourceFolder: 'D:\\Varios\\Netflix\\Netflix y Prime\\Enero 2024\\Proyectos\\Publicidad\\2027\\Enero',
@@ -207,6 +209,81 @@ function scanLocalVideoFolders(videosRoot, maxDepth = 2) {
         return a.folder.localeCompare(b.folder);
     });
     return results;
+}
+
+function inspectImagesDirectory(absDir) {
+    const subdirs = [];
+    const images = [];
+    let totalBytes = 0;
+
+    if (!absDir || !fs.existsSync(absDir)) {
+        return { exists: false, subdirs, images, totalImages: 0, sizeMb: 0 };
+    }
+
+    let entries = [];
+    try { entries = fs.readdirSync(absDir, { withFileTypes: true }); } catch (_) {
+        return { exists: false, subdirs, images, totalImages: 0, sizeMb: 0 };
+    }
+
+    for (const ent of entries) {
+        const full = path.join(absDir, ent.name);
+        if (ent.isDirectory()) {
+            subdirs.push(ent.name);
+        } else if (ent.isFile() && IMAGE_EXT_RE.test(ent.name)) {
+            let b = 0;
+            try { b = fs.statSync(full).size; } catch (_) {}
+            totalBytes += b;
+            const m = ent.name.trim().match(/^(\d{1,3})\b/);
+            const comboNum = m ? parseInt(m[1], 10) : 9999;
+            images.push({
+                name: ent.name,
+                comboNum,
+                label: comboNum < 9999 ? `Combo ${comboNum}` : ent.name.replace(IMAGE_EXT_RE, ''),
+                absPath: full,
+                sizeKb: Math.max(1, Math.round(b / 1024))
+            });
+        }
+    }
+
+    // Ordenar estrictamente de menor a mayor: Combo 1 -> Combo 2 -> ... -> Combo 15
+    images.sort((a, b) => {
+        if (a.comboNum !== b.comboNum) return a.comboNum - b.comboNum;
+        return a.name.localeCompare(b.name, undefined, { numeric: true });
+    });
+
+    return {
+        exists: true,
+        subdirs: sortDirNames(subdirs),
+        images,
+        totalImages: images.length,
+        sizeMb: Number((totalBytes / (1024 * 1024)).toFixed(2))
+    };
+}
+
+function postJsonToWhatsAppBot(payload) {
+    return new Promise((resolve, reject) => {
+        const postData = JSON.stringify(payload);
+        const req = http.request('http://127.0.0.1:3088/api/post-status', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Content-Length': Buffer.byteLength(postData)
+            }
+        }, (res) => {
+            let data = '';
+            res.on('data', c => data += c);
+            res.on('end', () => {
+                try { resolve({ status: res.statusCode, json: JSON.parse(data) }); }
+                catch (_) { resolve({ status: res.statusCode, json: { raw: data } }); }
+            });
+        });
+        req.on('error', reject);
+        req.setTimeout(10000, () => {
+            req.destroy(new Error('Tiempo de espera agotado conectando con CMR WhatsApp (puerto 3088).'));
+        });
+        req.write(postData);
+        req.end();
+    });
 }
 
 function checkWhatsAppStatus() {
@@ -453,6 +530,13 @@ const server = http.createServer(async (req, res) => {
                 }
                 cfg.sourceRoot = sr;
             }
+            if (body.imagesRoot !== undefined) {
+                const ir = path.resolve(String(body.imagesRoot).trim());
+                if (!fs.existsSync(ir)) {
+                    return sendJson(res, 400, { ok: false, error: `La carpeta de imágenes no existe: ${ir}` });
+                }
+                cfg.imagesRoot = ir;
+            }
             if (body.defaultYear !== undefined && String(body.defaultYear).trim()) {
                 cfg.defaultYear = String(body.defaultYear).trim();
             }
@@ -603,6 +687,107 @@ const server = http.createServer(async (req, res) => {
                 ok: waRes.ok,
                 output: waRes.output,
                 error: waRes.ok ? undefined : 'No se pudo enviar al robot de WhatsApp.'
+            });
+        }
+
+        // 9B. Explorar carpeta de imágenes de Combos (orden Combo 1 -> Combo 15)
+        if (pathname === '/api/browse-images' && req.method === 'GET') {
+            const config = loadConfig();
+            const requested = urlObj.searchParams.get('path') || config.imagesRoot || DEFAULT_CONFIG.imagesRoot;
+            const resolved = path.resolve(requested);
+            const info = inspectImagesDirectory(resolved);
+            return sendJson(res, 200, {
+                ok: true,
+                path: resolved,
+                parentPath: path.dirname(resolved),
+                exists: info.exists,
+                subdirs: info.subdirs,
+                images: info.images,
+                totalImages: info.totalImages,
+                sizeMb: info.sizeMb,
+                folderLabel: path.basename(resolved)
+            });
+        }
+
+        // 9C. Miniatura segura de imagen local para previsualizar Combos en el panel
+        if (pathname === '/api/image-file' && req.method === 'GET') {
+            const reqPath = urlObj.searchParams.get('path') || '';
+            const resolved = path.resolve(reqPath);
+            if (!reqPath || !IMAGE_EXT_RE.test(resolved) || !fs.existsSync(resolved)) {
+                res.writeHead(404);
+                return res.end('Not found');
+            }
+            const ext = path.extname(resolved).toLowerCase();
+            const mime = ext === '.png' ? 'image/png' : (ext === '.webp' ? 'image/webp' : 'image/jpeg');
+            res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'private, max-age=300' });
+            return fs.createReadStream(resolved).pipe(res);
+        }
+
+        // 9D. Publicar Imágenes de Combos en Estados de WhatsApp (orden Combo 1 -> Combo 15)
+        if (pathname === '/api/whatsapp-images' && req.method === 'POST') {
+            const body = await readJsonBody(req);
+            const folderPath = path.resolve(String(body.folderPath || ''));
+            if (!folderPath || !fs.existsSync(folderPath)) {
+                return sendJson(res, 400, { ok: false, error: `Carpeta de imágenes no encontrada: ${folderPath}` });
+            }
+            const info = inspectImagesDirectory(folderPath);
+            let filesToSend = info.images.slice(); // ya ordenadas Combo 1 -> Combo 15
+
+            if (body.mode === 'selected') {
+                const chosen = new Set(Array.isArray(body.selectedPaths) ? body.selectedPaths.map(p => path.resolve(String(p))) : []);
+                filesToSend = filesToSend.filter(img => chosen.has(path.resolve(img.absPath)));
+            } else if (body.mode === 'range') {
+                const fromC = Number(body.fromCombo);
+                const toC = Number(body.toCombo);
+                if (!fromC || !toC) {
+                    return sendJson(res, 400, { ok: false, error: 'Selecciona un rango válido de combos.' });
+                }
+                const minC = Math.min(fromC, toC);
+                const maxC = Math.max(fromC, toC);
+                filesToSend = filesToSend.filter(img => img.comboNum >= minC && img.comboNum <= maxC);
+            } else if (body.mode === 'single') {
+                const chosen = String(body.singlePath || '');
+                filesToSend = chosen
+                    ? filesToSend.filter(img => path.resolve(img.absPath) === path.resolve(chosen))
+                    : filesToSend.slice(0, 1);
+            }
+
+            if (filesToSend.length === 0) {
+                return sendJson(res, 400, { ok: false, error: 'No hay imágenes seleccionadas para publicar.' });
+            }
+
+            const isOnline = await checkWhatsAppStatus();
+            if (!isOnline) {
+                return sendJson(res, 503, {
+                    ok: false,
+                    error: 'El Robot de WhatsApp NO está conectado. Abre "Arrancar_Robot.bat" en F:\\CMR Whatsapp y vuelve a intentar.'
+                });
+            }
+
+            const folderLabel = String(body.folderLabel || path.basename(folderPath)).trim();
+            const botResp = await postJsonToWhatsAppBot({
+                mediaType: 'images',
+                imagesDir: folderPath,
+                folderLabel,
+                includeCaption: Boolean(body.includeCaption),
+                caption: typeof body.caption === 'string' ? body.caption : '',
+                files: filesToSend.map(img => ({
+                    path: img.absPath,
+                    comboNum: img.comboNum,
+                    title: img.label
+                }))
+            });
+
+            const ok = botResp.status >= 200 && botResp.status < 300 && Boolean(botResp.json && botResp.json.success);
+            const listSummary = filesToSend.map((img, i) => `  ${i + 1}. ${img.label} (${img.name} · ${img.sizeKb} KB)`).join('\n');
+            const outText = ok
+                ? `✅ ${botResp.json.message}\n\nOrden de subida (Combo 1 → ${filesToSend.length}):\n${listSummary}\n\n👀 Mira el progreso en tiempo real en tu ventana de CMR WhatsApp.`
+                : `❌ Respuesta del robot: ${(botResp.json && botResp.json.error) || 'Error desconocido'}\n\n💡 Si acabas de actualizar el sistema, reinicia "Arrancar_Robot.bat" en F:\\CMR Whatsapp para activar el soporte de imágenes.`;
+
+            return sendJson(res, ok ? 200 : 400, {
+                ok,
+                output: outText,
+                error: ok ? undefined : ((botResp.json && botResp.json.error) || 'El robot no pudo iniciar la subida de imágenes.')
             });
         }
 

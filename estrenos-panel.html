@@ -401,6 +401,64 @@
             margin-bottom: 14px;
         }
 
+        .combo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+            gap: 10px;
+        }
+        .combo-card {
+            appearance: none;
+            background: var(--surface-2);
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 8px;
+            color: var(--text);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            text-align: left;
+            transition: border-color 0.14s ease, transform 0.12s ease, background 0.14s ease;
+        }
+        .combo-card:hover {
+            border-color: var(--wa);
+            transform: translateY(-1px);
+        }
+        .combo-card.active-wa {
+            border-color: var(--wa);
+            background: rgba(37, 211, 102, 0.16);
+            box-shadow: 0 0 0 1px rgba(37, 211, 102, 0.35);
+        }
+        .combo-card img {
+            width: 100%;
+            height: 92px;
+            object-fit: cover;
+            border-radius: 8px;
+            background: #020617;
+            display: block;
+        }
+        .combo-card .combo-badge {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #fde047;
+        }
+        .combo-card .combo-fname {
+            font-size: 0.7rem;
+            color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .subtab-bar {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
         /* Status & Log */
         .status-banner {
             display: flex;
@@ -587,40 +645,111 @@
 
         <!-- ================= TAB 3: WHATSAPP ESTADOS ================= -->
         <section class="panel" id="panel-whatsapp">
-            <div class="card">
-                <div class="card-title">
-                    <h2><span class="step-badge">1</span> Elige la carpeta de videos para WhatsApp</h2>
-                </div>
-                <div id="wa-folders-wrap" class="folder-grid"></div>
+            <!-- Selector de Tipo de Contenido: Videos vs Imágenes de Combos -->
+            <div class="subtab-bar" id="wa-type-switch">
+                <button type="button" class="folder-card selected-wa" data-wa-type="videos">
+                    <span class="folder-name">🎬 Videos de Estrenos</span>
+                    <span class="folder-meta">Carpetas de videos\ (orden mayor → menor día)</span>
+                </button>
+                <button type="button" class="folder-card" data-wa-type="images">
+                    <span class="folder-name">🖼️ Imágenes de Combos (1 → 15)</span>
+                    <span class="folder-meta">Carpetas de Imagen\2027 (inicia en Combo 1 al 15)</span>
+                </button>
             </div>
 
-            <div class="card">
-                <div class="card-title">
-                    <h2><span class="step-badge">2</span> ¿Qué deseas publicar en tus Estados?</h2>
-                </div>
-                <div class="mode-grid" id="wa-modes">
-                    <button type="button" class="folder-card selected-wa" data-mode="all">
-                        <span class="folder-name">📦 Todos los videos</span>
-                        <span class="folder-meta">De mayor a menor día</span>
-                    </button>
-                    <button type="button" class="folder-card" data-mode="day">
-                        <span class="folder-name">📅 Un día específico</span>
-                        <span class="folder-meta">Eliges el día con un clic</span>
-                    </button>
-                    <button type="button" class="folder-card" data-mode="range">
-                        <span class="folder-name">📆 Un rango de días</span>
-                        <span class="folder-meta">Ej: del día 1 al 5</span>
-                    </button>
-                    <button type="button" class="folder-card" data-mode="count">
-                        <span class="folder-name">🎯 Últimos N videos</span>
-                        <span class="folder-meta">Incluye 1 video de prueba</span>
-                    </button>
+            <!-- SUBPANEL A: VIDEOS DE ESTRENOS -->
+            <div id="wa-subpanel-videos">
+                <div class="card">
+                    <div class="card-title">
+                        <h2><span class="step-badge">1</span> Elige la carpeta de videos para WhatsApp</h2>
+                    </div>
+                    <div id="wa-folders-wrap" class="folder-grid"></div>
                 </div>
 
-                <div id="wa-mode-detail" style="margin-top:12px;"></div>
+                <div class="card">
+                    <div class="card-title">
+                        <h2><span class="step-badge">2</span> ¿Qué deseas publicar en tus Estados?</h2>
+                    </div>
+                    <div class="mode-grid" id="wa-modes">
+                        <button type="button" class="folder-card selected-wa" data-mode="all">
+                            <span class="folder-name">📦 Todos los videos</span>
+                            <span class="folder-meta">De mayor a menor día</span>
+                        </button>
+                        <button type="button" class="folder-card" data-mode="day">
+                            <span class="folder-name">📅 Un día específico</span>
+                            <span class="folder-meta">Eliges el día con un clic</span>
+                        </button>
+                        <button type="button" class="folder-card" data-mode="range">
+                            <span class="folder-name">📆 Un rango de días</span>
+                            <span class="folder-meta">Ej: del día 1 al 5</span>
+                        </button>
+                        <button type="button" class="folder-card" data-mode="count">
+                            <span class="folder-name">🎯 Últimos N videos</span>
+                            <span class="folder-meta">Incluye 1 video de prueba</span>
+                        </button>
+                    </div>
 
-                <div class="row" style="margin-top:18px; justify-content:flex-end;">
-                    <button type="button" class="btn btn-wa" id="btn-run-wa">📲 Publicar en Estados de WhatsApp</button>
+                    <div id="wa-mode-detail" style="margin-top:12px;"></div>
+
+                    <div class="row" style="margin-top:18px; justify-content:flex-end;">
+                        <button type="button" class="btn btn-wa" id="btn-run-wa">📲 Publicar Videos en Estados</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUBPANEL B: IMÁGENES DE COMBOS (ORDEN COMBO 1 AL 15) -->
+            <div id="wa-subpanel-images" style="display:none;">
+                <div class="card">
+                    <div class="card-title">
+                        <h2><span class="step-badge">1</span> Elige la carpeta de imágenes de Combos</h2>
+                        <div class="row">
+                            <button type="button" class="btn btn-sm" id="btn-wa-img-up">⬆ Subir nivel</button>
+                            <button type="button" class="btn btn-sm btn-warn" id="btn-wa-img-pick">📁 Examinar en Windows...</button>
+                        </div>
+                    </div>
+                    <div class="path-box">
+                        <span id="wa-img-path">Cargando...</span>
+                        <span id="wa-img-count-badge" style="font-size:0.8rem; color:#6ee7b7; font-weight:700;"></span>
+                    </div>
+                    <div id="wa-img-subdirs-wrap"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <h2><span class="step-badge">2</span> ¿Qué combos deseas publicar? (Orden: Combo 1 → 15)</h2>
+                    </div>
+                    <div class="mode-grid" id="wa-img-modes">
+                        <button type="button" class="folder-card selected-wa" data-img-mode="all">
+                            <span class="folder-name">📦 Todos (Combo 1 → 15)</span>
+                            <span class="folder-meta">Sube del 1 al 15 en orden exacto</span>
+                        </button>
+                        <button type="button" class="folder-card" data-img-mode="selected">
+                            <span class="folder-name">☑️ Elegir combos con clics</span>
+                            <span class="folder-meta">Marca los que quieras publicar</span>
+                        </button>
+                        <button type="button" class="folder-card" data-img-mode="range">
+                            <span class="folder-name">🔢 Un rango de combos</span>
+                            <span class="folder-meta">Ej: del Combo 1 al Combo 8</span>
+                        </button>
+                        <button type="button" class="folder-card" data-img-mode="single">
+                            <span class="folder-name">🎯 Solo 1 combo (Prueba)</span>
+                            <span class="folder-meta">Publica Combo 1 para probar</span>
+                        </button>
+                    </div>
+
+                    <div id="wa-img-mode-detail" style="margin-top:12px;"></div>
+
+                    <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:10px;">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="wa-img-include-caption">
+                            Agregar texto pie de foto (desmarcado = imagen limpia sin tapar los precios de abajo)
+                        </label>
+                        <input type="text" id="wa-img-caption-input" style="display:none; width:100%;" placeholder="Ej: 🔥 {combo} · Promoción {carpeta} — Streaming DPC ✨" value="🔥 *{combo}* · Promoción {carpeta} — Streaming DPC ✨">
+                    </div>
+
+                    <div class="row" style="margin-top:18px; justify-content:flex-end;">
+                        <button type="button" class="btn btn-wa" id="btn-run-wa-images">📲 Publicar Imágenes de Combos (1 → 15)</button>
+                    </div>
                 </div>
             </div>
         </section>
@@ -644,6 +773,14 @@
                 <div style="margin-bottom:18px;">
                     <div style="font-weight:700; margin-bottom:6px;">Año / carpeta principal por defecto</div>
                     <div id="cfg-years-wrap" class="row"></div>
+                </div>
+
+                <div style="margin-bottom:18px;">
+                    <div style="font-weight:700; margin-bottom:6px;">Carpeta raíz de imágenes de Combos (WhatsApp Estados)</div>
+                    <div class="path-box">
+                        <span id="cfg-images-text">...</span>
+                        <button type="button" class="btn btn-sm btn-warn" id="btn-cfg-pick-images">📁 Examinar en Windows...</button>
+                    </div>
                 </div>
 
                 <div>
@@ -689,13 +826,20 @@
             // Delete tab
             delSelectedFolder: null,
             delSelectedDays: new Set(),
-            // WhatsApp tab
+            // WhatsApp tab (Videos)
+            waType: 'videos',
             waSelectedFolder: null,
             waMode: 'all',
             waDay: null,
             waFromDay: null,
             waToDay: null,
             waCount: 1,
+            // WhatsApp tab (Imágenes Combos 1 -> 15)
+            waImgBrowseData: null,
+            waImgMode: 'all',
+            waImgSelected: new Set(),
+            waImgFromCombo: 1,
+            waImgToCombo: 15,
             busy: false
         };
 
@@ -778,6 +922,7 @@
                     ? state.config.sourceRoot + '\\' + state.config.defaultYear
                     : state.config.sourceRoot;
                 await browseSource(startPath);
+                await browseWaImages(state.config.imagesRoot || 'D:\\Varios\\Netflix\\Netflix y Prime\\Enero 2024\\Proyectos\\Imagen\\2027', true);
             }
         }
 
@@ -1051,10 +1196,150 @@
             }
         }
 
+        // ================= WHATSAPP IMÁGENES DE COMBOS (1 -> 15) =================
+        async function browseWaImages(targetPath, autoEnterSingleMonth = false) {
+            const { data } = await api('/api/browse-images?path=' + encodeURIComponent(targetPath));
+            if (!data.ok) return;
+
+            // Si entramos a la raíz 2027 y no tiene imágenes directas pero tiene una sola carpeta de mes (ej. Enero), abrirla automáticamente
+            if (autoEnterSingleMonth && data.exists && data.totalImages === 0 && data.subdirs && data.subdirs.length === 1) {
+                const sep = data.path.endsWith('\\') ? '' : '\\';
+                return browseWaImages(data.path + sep + data.subdirs[0], false);
+            }
+
+            state.waImgBrowseData = data;
+            state.waImgSelected = new Set((data.images || []).map(img => img.absPath));
+            const nums = (data.images || []).map(img => img.comboNum).filter(n => n < 9999);
+            if (nums.length > 0) {
+                state.waImgFromCombo = nums[0];
+                state.waImgToCombo = nums[nums.length - 1];
+            }
+
+            $('wa-img-path').textContent = data.path;
+            $('wa-img-count-badge').textContent = data.totalImages > 0
+                ? `${data.totalImages} imagen(es) · ${data.sizeMb} MB`
+                : 'Sin imágenes directas aquí';
+
+            const subWrap = $('wa-img-subdirs-wrap');
+            subWrap.innerHTML = '';
+            if (data.subdirs && data.subdirs.length > 0) {
+                const grid = document.createElement('div');
+                grid.className = 'folder-grid';
+                data.subdirs.forEach(name => {
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = 'folder-card';
+                    const isCompressed = /comprim/i.test(name);
+                    card.innerHTML = `<span class="folder-name">${isCompressed ? '⚡' : '📁'} ${name}</span><span class="folder-meta">${isCompressed ? 'Versión ligera · Clic para abrir' : 'Clic para abrir carpeta'}</span>`;
+                    card.onclick = () => {
+                        const sep = data.path.endsWith('\\') ? '' : '\\';
+                        browseWaImages(data.path + sep + name, false);
+                    };
+                    grid.appendChild(card);
+                });
+                subWrap.appendChild(grid);
+            } else if (!data.exists) {
+                subWrap.innerHTML = `<div class="empty-hint">Esta carpeta no existe en disco. Usa "Examinar en Windows..." para elegir otra.</div>`;
+            }
+
+            renderWaImagesModeDetail();
+        }
+
+        function renderWaImagesModeDetail() {
+            const detail = $('wa-img-mode-detail');
+            const data = state.waImgBrowseData;
+            detail.innerHTML = '';
+            if (!data || !data.images || data.images.length === 0) {
+                detail.innerHTML = `<div class="empty-hint">Entra a una carpeta que contenga imágenes de combos (ej. <strong>Enero</strong> o <strong>Comprimido</strong>).</div>`;
+                $('btn-run-wa-images').textContent = '📲 Publicar Imágenes de Combos';
+                return;
+            }
+
+            const imgs = data.images; // ya vienen ordenadas Combo 1 -> Combo 15
+            const firstLbl = imgs[0].label;
+            const lastLbl = imgs[imgs.length - 1].label;
+
+            if (state.waImgMode === 'all') {
+                detail.innerHTML = `<div class="empty-hint" style="margin-bottom:12px;">Se subirán en orden exacto <strong>${firstLbl} → ${lastLbl}</strong> (${imgs.length} imágenes en total) desde <strong>${data.folderLabel}</strong>.</div>`;
+                const grid = document.createElement('div');
+                grid.className = 'combo-grid';
+                imgs.forEach((img, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'combo-card active-wa';
+                    card.style.cursor = 'default';
+                    card.innerHTML = `
+                        <div class="combo-badge"><span>#${idx + 1} · ${img.label}</span><span style="color:#6ee7b7;font-size:0.7rem;">${img.sizeKb} KB</span></div>
+                        <img src="/api/image-file?path=${encodeURIComponent(img.absPath)}" alt="${img.label}" loading="lazy">
+                        <div class="combo-fname" title="${img.name}">${img.name}</div>
+                    `;
+                    grid.appendChild(card);
+                });
+                detail.appendChild(grid);
+                $('btn-run-wa-images').textContent = `📲 Publicar ${imgs.length} Combos (${firstLbl} → ${lastLbl})`;
+            } else if (state.waImgMode === 'selected') {
+                const bar = document.createElement('div');
+                bar.className = 'quick-bar';
+                bar.innerHTML = `
+                    <button type="button" class="btn btn-sm" id="btn-wa-img-sel-all">Seleccionar todos</button>
+                    <button type="button" class="btn btn-sm" id="btn-wa-img-sel-none">Limpiar selección</button>
+                    <span style="font-size:0.82rem; color:var(--muted);" id="wa-img-sel-count">${state.waImgSelected.size} seleccionado(s)</span>
+                `;
+                detail.appendChild(bar);
+                const grid = document.createElement('div');
+                grid.className = 'combo-grid';
+                imgs.forEach((img) => {
+                    const isSel = state.waImgSelected.has(img.absPath);
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = 'combo-card' + (isSel ? ' active-wa' : '');
+                    card.innerHTML = `
+                        <div class="combo-badge"><span>${isSel ? '✅' : '⬜'} ${img.label}</span><span style="color:#94a3b8;font-size:0.7rem;">${img.sizeKb} KB</span></div>
+                        <img src="/api/image-file?path=${encodeURIComponent(img.absPath)}" alt="${img.label}" loading="lazy">
+                        <div class="combo-fname" title="${img.name}">${img.name}</div>
+                    `;
+                    card.onclick = () => {
+                        if (state.waImgSelected.has(img.absPath)) state.waImgSelected.delete(img.absPath);
+                        else state.waImgSelected.add(img.absPath);
+                        renderWaImagesModeDetail();
+                    };
+                    grid.appendChild(card);
+                });
+                detail.appendChild(grid);
+                $('btn-wa-img-sel-all').onclick = () => { state.waImgSelected = new Set(imgs.map(i => i.absPath)); renderWaImagesModeDetail(); };
+                $('btn-wa-img-sel-none').onclick = () => { state.waImgSelected = new Set(); renderWaImagesModeDetail(); };
+                $('btn-run-wa-images').textContent = `📲 Publicar ${state.waImgSelected.size} Combo(s) seleccionado(s)`;
+            } else if (state.waImgMode === 'range') {
+                const nums = imgs.map(i => i.comboNum).filter(n => n < 9999);
+                const optsHtml = nums.map(n => `<option value="${n}">Combo ${n}</option>`).join('');
+                const row = document.createElement('div');
+                row.className = 'row';
+                row.innerHTML = `
+                    <label>Desde: <select id="wa-img-from-sel">${optsHtml}</select></label>
+                    <label>Hasta: <select id="wa-img-to-sel">${optsHtml}</select></label>
+                `;
+                detail.appendChild(row);
+                $('wa-img-from-sel').value = String(state.waImgFromCombo);
+                $('wa-img-to-sel').value = String(state.waImgToCombo);
+                const updateRangeBtn = () => {
+                    const a = Math.min(state.waImgFromCombo, state.waImgToCombo);
+                    const b = Math.max(state.waImgFromCombo, state.waImgToCombo);
+                    const cnt = imgs.filter(i => i.comboNum >= a && i.comboNum <= b).length;
+                    $('btn-run-wa-images').textContent = `📲 Publicar Combo ${a} → Combo ${b} (${cnt} imágenes)`;
+                };
+                $('wa-img-from-sel').onchange = (e) => { state.waImgFromCombo = Number(e.target.value); updateRangeBtn(); };
+                $('wa-img-to-sel').onchange = (e) => { state.waImgToCombo = Number(e.target.value); updateRangeBtn(); };
+                updateRangeBtn();
+            } else if (state.waImgMode === 'single') {
+                detail.innerHTML = `<div class="empty-hint">Se publicará únicamente <strong>${firstLbl}</strong> (${imgs[0].name}) como prueba en tus Estados de WhatsApp.</div>`;
+                $('btn-run-wa-images').textContent = `📲 Publicar Prueba (${firstLbl})`;
+            }
+        }
+
         // ================= CONFIG TAB =================
         function renderConfigTab() {
             if (!state.config) return;
             $('cfg-source-text').textContent = state.config.sourceRoot;
+            $('cfg-images-text').textContent = state.config.imagesRoot || 'D:\\Varios\\Netflix\\Netflix y Prime\\Enero 2024\\Proyectos\\Imagen\\2027';
             $('cfg-videos-text').textContent = state.config.videosRoot;
             const yWrap = $('cfg-years-wrap');
             yWrap.innerHTML = '';
@@ -1241,6 +1526,95 @@
                 await loadState(true);
             } else {
                 setStatus('❌ ' + (data.error || 'Error al eliminar carpeta.'), 'err', fullLog);
+            }
+        };
+
+        // WhatsApp type switch (Videos vs Imágenes Combos 1->15)
+        document.querySelectorAll('#wa-type-switch .folder-card').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.waType = btn.dataset.waType;
+                document.querySelectorAll('#wa-type-switch .folder-card').forEach(b => b.classList.toggle('selected-wa', b === btn));
+                $('wa-subpanel-videos').style.display = state.waType === 'videos' ? '' : 'none';
+                $('wa-subpanel-images').style.display = state.waType === 'images' ? '' : 'none';
+                if (state.waType === 'images' && !state.waImgBrowseData && state.config) {
+                    browseWaImages(state.config.imagesRoot || 'D:\\Varios\\Netflix\\Netflix y Prime\\Enero 2024\\Proyectos\\Imagen\\2027', true);
+                }
+            });
+        });
+
+        // WhatsApp Images events
+        $('btn-wa-img-up').onclick = () => {
+            if (state.waImgBrowseData && state.waImgBrowseData.parentPath) {
+                browseWaImages(state.waImgBrowseData.parentPath, false);
+            }
+        };
+
+        $('btn-wa-img-pick').onclick = async () => {
+            setStatus('📂 Elige la carpeta de imágenes de Combos en Windows...', 'busy');
+            const { data } = await api('/api/pick-folder', 'POST', {
+                initialPath: state.waImgBrowseData ? state.waImgBrowseData.path : (state.config && state.config.imagesRoot)
+            });
+            if (data.ok && !data.cancelled && data.path) {
+                await browseWaImages(data.path, false);
+                setStatus('✅ Carpeta de imágenes seleccionada: ' + data.path, 'ok');
+            } else {
+                setStatus('ℹ️ Selección cancelada.');
+            }
+        };
+
+        document.querySelectorAll('#wa-img-modes .folder-card').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.waImgMode = btn.dataset.imgMode;
+                document.querySelectorAll('#wa-img-modes .folder-card').forEach(b => b.classList.toggle('selected-wa', b === btn));
+                renderWaImagesModeDetail();
+            });
+        });
+
+        $('wa-img-include-caption').onchange = (e) => {
+            $('wa-img-caption-input').style.display = e.target.checked ? '' : 'none';
+        };
+
+        $('btn-run-wa-images').onclick = async () => {
+            const b = state.waImgBrowseData;
+            if (!b || !b.exists || !b.images || b.images.length === 0) {
+                return setStatus('⚠️ Abre una carpeta que contenga imágenes de combos (ej. Enero o Comprimido).', 'err');
+            }
+            if (state.waImgMode === 'selected' && state.waImgSelected.size === 0) {
+                return setStatus('⚠️ Marca al menos un combo para publicar.', 'err');
+            }
+            setBusy(true, 'Enviando imágenes de Combos (1 → 15) al Robot de WhatsApp...');
+            const { data } = await api('/api/whatsapp-images', 'POST', {
+                folderPath: b.path,
+                folderLabel: b.folderLabel,
+                mode: state.waImgMode,
+                selectedPaths: Array.from(state.waImgSelected),
+                fromCombo: state.waImgFromCombo,
+                toCombo: state.waImgToCombo,
+                singlePath: b.images[0] ? b.images[0].absPath : '',
+                includeCaption: $('wa-img-include-caption').checked,
+                caption: $('wa-img-caption-input').value || ''
+            });
+            setBusy(false);
+            if (data.ok) {
+                setStatus('🎉 ¡Imágenes de Combos enviadas al Robot de WhatsApp (orden 1 → 15)!', 'ok', data.output || '');
+            } else {
+                setStatus('❌ ' + (data.error || 'No se pudieron enviar las imágenes al robot.'), 'err', data.output || '');
+            }
+        };
+
+        $('btn-cfg-pick-images').onclick = async () => {
+            setStatus('📂 Elige la carpeta raíz de imágenes de Combos en Windows...', 'busy');
+            const { data } = await api('/api/pick-folder', 'POST', { initialPath: (state.config && state.config.imagesRoot) || 'D:\\Varios\\Netflix\\Netflix y Prime\\Enero 2024\\Proyectos\\Imagen\\2027' });
+            if (data.ok && !data.cancelled && data.path) {
+                const res = await api('/api/config', 'POST', { imagesRoot: data.path });
+                if (res.data.ok) {
+                    setStatus('✅ Carpeta raíz de imágenes guardada.', 'ok');
+                    await loadState(false);
+                } else {
+                    setStatus('❌ ' + (res.data.error || 'Error guardando'), 'err');
+                }
+            } else {
+                setStatus('ℹ️ Cambio cancelado.');
             }
         };
 
