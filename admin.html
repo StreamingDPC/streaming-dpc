@@ -7866,6 +7866,9 @@
                 if (typeof window.autoPatchMissingComboImagesInFirebase === 'function') {
                     window.autoPatchMissingComboImagesInFirebase();
                 }
+                if (typeof window.autoPatchPromoSellerPricesVNormal2027 === 'function') {
+                    window.autoPatchPromoSellerPricesVNormal2027();
+                }
             } else {
                 console.warn("Snapshot is EMPTY (null)!");
             }
@@ -9745,21 +9748,85 @@
         window._promoImages2027Pack = null;
 
         // Tabla exacta de precios impresos en las imágenes de Promociones Enero 2027 (1M, 2M y 3M)
+        // Nota: sellerPrices sincronizado exactamente con columna "V Normal" de Promociones Fin de Semana 2027
         window.PROMOS_ENERO_2027_EXACT_PRICES = {
-            1:  { prices: { 1: 74000, 2: 142000, 3: 210000 }, sellerPrices: { 1: 62000, 2: 118000, 3: 180000 } },
-            2:  { prices: { 1: 77000, 2: 148000, 3: 219000 }, sellerPrices: { 1: 65000, 2: 124000, 3: 189000 } },
-            3:  { prices: { 1: 65000, 2: 125000, 3: 185000 }, sellerPrices: { 1: 55000, 2: 105000, 3: 160000 } },
-            4:  { prices: { 1: 77000, 2: 148000, 3: 219000 }, sellerPrices: { 1: 65000, 2: 124000, 3: 189000 } },
-            5:  { prices: { 1: 68000, 2: 131000, 3: 194000 }, sellerPrices: { 1: 58000, 2: 116000, 3: 169000 } },
-            6:  { prices: { 1: 56000, 2: 108000, 3: 160000 }, sellerPrices: { 1: 48000, 2: 92000,  3: 140000 } },
-            7:  { prices: { 1: 51000, 2: 98000,  3: 145000 }, sellerPrices: { 1: 43000, 2: 82000,  3: 125000 } },
-            8:  { prices: { 1: 49000, 2: 94000,  3: 139000 }, sellerPrices: { 1: 41000, 2: 78000,  3: 119000 } },
-            9:  { prices: { 1: 38000, 2: 73000,  3: 108000 }, sellerPrices: { 1: 32000, 2: 61000,  3: 93000  } },
-            10: { prices: { 1: 42000, 2: 81000,  3: 120000 }, sellerPrices: { 1: 36000, 2: 69000,  3: 105000 } },
-            11: { prices: { 1: 43000, 2: 83000,  3: 123000 }, sellerPrices: { 1: 37000, 2: 71000,  3: 108000 } },
-            12: { prices: { 1: 36000, 2: 69000,  3: 102000 }, sellerPrices: { 1: 30000, 2: 57000,  3: 87000  } },
-            14: { prices: { 1: 42000, 2: 81000,  3: 120000 }, sellerPrices: { 1: 36000, 2: 69000,  3: 105000 } },
-            15: { prices: { 1: 47000, 2: 91000,  3: 135000 }, sellerPrices: { 1: 42000, 2: 83000,  3: 123000 } }
+            1:  { prices: { 1: 74000, 2: 142000, 3: 210000 }, sellerPrices: { 1: 62000, 2: 116000, 3: 174000 } },
+            2:  { prices: { 1: 77000, 2: 148000, 3: 219000 }, sellerPrices: { 1: 65000, 2: 130000, 3: 195000 } },
+            3:  { prices: { 1: 65000, 2: 125000, 3: 185000 }, sellerPrices: { 1: 55000, 2: 110000, 3: 165000 } },
+            4:  { prices: { 1: 77000, 2: 148000, 3: 219000 }, sellerPrices: { 1: 65000, 2: 130000, 3: 195000 } },
+            5:  { prices: { 1: 68000, 2: 131000, 3: 194000 }, sellerPrices: { 1: 58000, 2: 116000, 3: 174000 } },
+            6:  { prices: { 1: 56000, 2: 108000, 3: 160000 }, sellerPrices: { 1: 48000, 2: 96000,  3: 144000 } },
+            7:  { prices: { 1: 51000, 2: 98000,  3: 145000 }, sellerPrices: { 1: 43000, 2: 86000,  3: 129000 } },
+            8:  { prices: { 1: 49000, 2: 94000,  3: 139000 }, sellerPrices: { 1: 41000, 2: 82000,  3: 123000 } },
+            9:  { prices: { 1: 38000, 2: 73000,  3: 108000 }, sellerPrices: { 1: 32000, 2: 64000,  3: 96000  } },
+            10: { prices: { 1: 42000, 2: 81000,  3: 120000 }, sellerPrices: { 1: 36000, 2: 72000,  3: 108000 } },
+            11: { prices: { 1: 43000, 2: 83000,  3: 123000 }, sellerPrices: { 1: 37000, 2: 74000,  3: 111000 } },
+            12: { prices: { 1: 36000, 2: 69000,  3: 102000 }, sellerPrices: { 1: 30000, 2: 60000,  3: 90000  } },
+            14: { prices: { 1: 42000, 2: 81000,  3: 120000 }, sellerPrices: { 1: 36000, 2: 72000,  3: 108000 } },
+            15: { prices: { 1: 47000, 2: 91000,  3: 135000 }, sellerPrices: { 1: 41000, 2: 82000,  3: 123000 } }
+        };
+
+        // Parche único automático para aplicar SOLO los precios de Vendedor ("V Normal") a las Promociones Fin de Semana 2027
+        window._promoSellerVNormalPatched = false;
+        window.autoPatchPromoSellerPricesVNormal2027 = async function () {
+            if (window._promoSellerVNormalPatched) return;
+            if (!Array.isArray(dynamicProducts) || dynamicProducts.length === 0) return;
+            if (storeConfig && storeConfig.promoSellerPricesVNormal2027Applied === true) {
+                window._promoSellerVNormalPatched = true;
+                return;
+            }
+            const user = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
+            if (!user) return;
+
+            const patchPayload = {};
+            let count = 0;
+            dynamicProducts.forEach((p, idx) => {
+                if (!p || p.category !== 'promociones') return;
+                const cNum = _getProductPromoComboNumber(p);
+                if (!cNum) return;
+                const spec = window.PROMOS_ENERO_2027_EXACT_PRICES[cNum];
+                if (!spec || !spec.sellerPrices) return;
+                const m = Number(p.months) || (/\b3\s*mes/i.test(p.name || '') ? 3 : (/\b2\s*mes/i.test(p.name || '') ? 2 : 1));
+                const nextSeller = Number(spec.sellerPrices[m] || 0);
+                if (nextSeller > 0 && Number(p.sellerPrice) !== nextSeller) {
+                    patchPayload[`${idx}/sellerPrice`] = nextSeller;
+                    p.sellerPrice = nextSeller;
+                    count++;
+                }
+            });
+
+            window._promoSellerVNormalPatched = true;
+            try {
+                const token = await user.getIdToken();
+                if (count > 0) {
+                    const resp = await fetch(`https://streamingdpc-7e7fa-default-rtdb.firebaseio.com/products.json?auth=${token}`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(patchPayload)
+                    });
+                    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                }
+                storeConfig.promoSellerPricesVNormal2027Applied = true;
+                await fetch(`https://streamingdpc-7e7fa-default-rtdb.firebaseio.com/storeConfig.json?auth=${token}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        promoSellerPricesVNormal2027Applied: true,
+                        promoSellerPricesVNormal2027AppliedAt: Date.now()
+                    })
+                }).catch(() => {});
+
+                if (count > 0) {
+                    console.log(`[Auto-Promo-VNormal] ✅ ${count} precios de Vendedor ("V Normal") actualizados en Promociones.`);
+                    if (typeof renderAdminList === 'function') renderAdminList();
+                    if (typeof showDbToast === 'function') {
+                        showDbToast(`✅ Precios Vendedor (V Normal) actualizados en ${count} promociones`);
+                    }
+                }
+            } catch (err) {
+                window._promoSellerVNormalPatched = false;
+                console.warn('[Auto-Promo-VNormal] Error aplicando precios V Normal:', err);
+            }
         };
 
         function _getProductPromoComboNumber(p) {
@@ -9894,7 +9961,7 @@
             }
             if (badgeEl) badgeEl.innerHTML = '⏳ Cargando Enero 2027...';
             try {
-                const resp = await fetch('assets/promos-enero-2027.json?v=20270101');
+                const resp = await fetch('assets/promos-enero-2027.json?v=20270101v2');
                 if (!resp.ok) throw new Error('HTTP ' + resp.status);
                 const data = await resp.json();
                 window._promoImages2027Pack = data;
