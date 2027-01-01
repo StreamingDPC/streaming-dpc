@@ -13524,9 +13524,18 @@
 
             const dataStore = window.currentStatsRankingData || { adminClients: [], sellers: [], sellerClients: [] };
 
-            // Función que computa SIEMPRE el ranking anual completo (incluyendo todo el historial de ventas activas y vencidas del año)
-        window.getAnnualNavidadRankData = function () {
-            const currentYear = 2026;
+            // Función auxiliar para año activo del Premio Navideño y fecha de inicio de conteo (reset en ceros)
+            window.getActiveNavidadYear = function () {
+                const cfgY = Number(storeConfig && storeConfig.navidadRankingYear);
+                return (cfgY >= 2024 && cfgY <= 2100) ? cfgY : new Date().getFullYear();
+            };
+
+            // Función que computa el ranking anual completo del año activo del Premio Navideño (inicia en 0 al pasar a nuevo año)
+        window.getAnnualNavidadRankData = function (overrideYear) {
+            const currentYear = Number(overrideYear) || (typeof window.getActiveNavidadYear === 'function' ? window.getActiveNavidadYear() : new Date().getFullYear());
+            const startCutoffMs = (currentYear === Number(storeConfig && storeConfig.navidadRankingYear) && Number(storeConfig && storeConfig.navidadRankingStartMs) > 0)
+                ? Number(storeConfig.navidadRankingStartMs)
+                : 0;
             const adminClients = {};
             const sellers = {};
             const sellerClients = {};
@@ -13543,10 +13552,12 @@
                 if (sig && !sig.startsWith('0_')) processedSigs.add(sig);
 
                 const startMs = Number(s.fechaCompraOriginal || s.date || 0);
-                const expMs = Number(s.expirationDate || 0);
-                const startYear = startMs ? new Date(startMs).getFullYear() : 0;
-                const expYear = expMs ? new Date(expMs).getFullYear() : 0;
-                if (startYear !== currentYear && expYear !== currentYear) return;
+                const renewedMs = Number(s.adminRenewedAt || 0);
+                const effectiveMs = Math.max(startMs, renewedMs);
+                const effectiveYear = effectiveMs ? new Date(effectiveMs).getFullYear() : 0;
+                // Solo contar compras/renovaciones realizadas dentro del año activo (evita arrastrar ventas 2026 hacia 2027)
+                if (effectiveYear !== currentYear) return;
+                if (startCutoffMs > 0 && effectiveMs < startCutoffMs) return;
 
                 const sName = (s.sellerName || s.seller || defaultSeller || '').trim();
                 const isAdmin = !sName || sName === 'Página Web Oficial' || sName.toLowerCase().includes('admin') || sName.toLowerCase().includes('oficial');
@@ -13716,17 +13727,20 @@
                     return `admin_client__${clientPart}`;
                 };
 
-                if (!window._navDeliveredListenerBound && typeof db !== 'undefined') {
-                    window._navDeliveredListenerBound = true;
-                    db.ref('storeConfig/navidadPrizesDelivered/2026').on('value', snap => {
+                const activeNavYear = (typeof window.getActiveNavidadYear === 'function') ? window.getActiveNavidadYear() : new Date().getFullYear();
+                const navYearKey = String(activeNavYear);
+
+                if (window._navDeliveredListenerYear !== navYearKey && typeof db !== 'undefined') {
+                    window._navDeliveredListenerYear = navYearKey;
+                    db.ref(`storeConfig/navidadPrizesDelivered/${navYearKey}`).on('value', snap => {
                         const val = snap.val() || {};
                         if (typeof storeConfig !== 'object' || !storeConfig) window.storeConfig = {};
                         if (!storeConfig.navidadPrizesDelivered || typeof storeConfig.navidadPrizesDelivered !== 'object') {
                             storeConfig.navidadPrizesDelivered = {};
                         }
-                        const prevJson = JSON.stringify(storeConfig.navidadPrizesDelivered['2026'] || {});
+                        const prevJson = JSON.stringify(storeConfig.navidadPrizesDelivered[navYearKey] || {});
                         const nextJson = JSON.stringify(val);
-                        storeConfig.navidadPrizesDelivered['2026'] = val;
+                        storeConfig.navidadPrizesDelivered[navYearKey] = val;
                         if (prevJson !== nextJson && window.currentRankingTab === 'navidad' && typeof renderRankingTab === 'function') {
                             renderRankingTab();
                         }
@@ -13735,6 +13749,7 @@
 
                 window.toggleNavPrizeDelivered = async function (winnerKey, markAsDelivered, encName, pos, encPrize, encCatTitle, rawPhone, encSellerName) {
                     if (!winnerKey) return;
+                    const yKey = String((typeof window.getActiveNavidadYear === 'function') ? window.getActiveNavidadYear() : new Date().getFullYear());
                     const name = decodeURIComponent(encName || 'Ganador');
                     const prize = decodeURIComponent(encPrize || '');
                     const catTitle = decodeURIComponent(encCatTitle || '');
@@ -13752,8 +13767,8 @@
                         if (!storeConfig.navidadPrizesDelivered || typeof storeConfig.navidadPrizesDelivered !== 'object') {
                             storeConfig.navidadPrizesDelivered = {};
                         }
-                        if (!storeConfig.navidadPrizesDelivered['2026'] || typeof storeConfig.navidadPrizesDelivered['2026'] !== 'object') {
-                            storeConfig.navidadPrizesDelivered['2026'] = {};
+                        if (!storeConfig.navidadPrizesDelivered[yKey] || typeof storeConfig.navidadPrizesDelivered[yKey] !== 'object') {
+                            storeConfig.navidadPrizesDelivered[yKey] = {};
                         }
 
                         if (markAsDelivered) {
@@ -13767,11 +13782,11 @@
                                 phone: cleanPhone,
                                 seller
                             };
-                            await db.ref(`storeConfig/navidadPrizesDelivered/2026/${winnerKey}`).set(payload);
-                            storeConfig.navidadPrizesDelivered['2026'][winnerKey] = payload;
+                            await db.ref(`storeConfig/navidadPrizesDelivered/${yKey}/${winnerKey}`).set(payload);
+                            storeConfig.navidadPrizesDelivered[yKey][winnerKey] = payload;
                         } else {
-                            await db.ref(`storeConfig/navidadPrizesDelivered/2026/${winnerKey}`).remove();
-                            delete storeConfig.navidadPrizesDelivered['2026'][winnerKey];
+                            await db.ref(`storeConfig/navidadPrizesDelivered/${yKey}/${winnerKey}`).remove();
+                            delete storeConfig.navidadPrizesDelivered[yKey][winnerKey];
                         }
                         renderRankingTab();
                     } catch (err) {
@@ -13780,8 +13795,8 @@
                     }
                 };
 
-                const navDeliveredMap2026 = (typeof storeConfig !== 'undefined' && storeConfig && storeConfig.navidadPrizesDelivered && storeConfig.navidadPrizesDelivered['2026'])
-                    ? storeConfig.navidadPrizesDelivered['2026']
+                const navDeliveredMap2026 = (typeof storeConfig !== 'undefined' && storeConfig && storeConfig.navidadPrizesDelivered && storeConfig.navidadPrizesDelivered[navYearKey])
+                    ? storeConfig.navidadPrizesDelivered[navYearKey]
                     : {};
 
                 function renderAdminPodiumTier(title, icon, fullList, prizes, isSellerTier, catKey) {
@@ -13973,8 +13988,107 @@
                     `;
                 }
 
+                const navPromoMsgOn = storeConfig && storeConfig.promoRankingEnabled !== false;
+                const navDisabledTabs = (storeConfig && Array.isArray(storeConfig.disabledTabs)) ? storeConfig.disabledTabs : [];
+                const navStoreTabVisible = !navDisabledTabs.includes('premio_navideno');
+                const navResetLabel = (storeConfig && storeConfig.navidadRankingStartMs && Number(storeConfig.navidadRankingYear) === activeNavYear)
+                    ? `Contando desde: ${new Date(Number(storeConfig.navidadRankingStartMs)).toLocaleDateString('es-CO')}`
+                    : `Contando compras realizadas en ${activeNavYear}`;
+
+                window.setNavidadRankingYear = async function (yr) {
+                    const yNum = Number(yr) || new Date().getFullYear();
+                    storeConfig.navidadRankingYear = yNum;
+                    const payload = { navidadRankingYear: yNum };
+                    if (yNum >= new Date().getFullYear() && !storeConfig.navidadRankingStartMs) {
+                        const jan1 = new Date(yNum, 0, 1, 0, 0, 0, 0).getTime();
+                        storeConfig.navidadRankingStartMs = jan1;
+                        payload.navidadRankingStartMs = jan1;
+                    } else if (yNum < new Date().getFullYear()) {
+                        storeConfig.navidadRankingStartMs = null;
+                        payload.navidadRankingStartMs = null;
+                    }
+                    try {
+                        if (typeof db !== 'undefined') await db.ref('storeConfig').update(payload);
+                    } catch (e) { console.error(e); }
+                    renderRankingTab();
+                };
+
+                window.resetNavidadRankingToZero = async function () {
+                    const nowYr = new Date().getFullYear();
+                    if (!confirm(`🔄 ¿Reiniciar el conteo del Ranking Premio Navideño a CERO para el año ${nowYr}?\n\n• Solo contarán las compras y renovaciones realizadas a partir de este momento en ${nowYr}.\n• El historial del 2026 NO se borra (podrás consultarlo cuando quieras cambiando el selector de año a 2026).`)) return;
+                    const nowMs = Date.now();
+                    storeConfig.navidadRankingYear = nowYr;
+                    storeConfig.navidadRankingStartMs = nowMs;
+                    try {
+                        if (typeof db !== 'undefined') {
+                            await db.ref('storeConfig').update({
+                                navidadRankingYear: nowYr,
+                                navidadRankingStartMs: nowMs
+                            });
+                        }
+                        alert(`✅ ¡Conteo de Premio Navideño ${nowYr} reiniciado en CEROS!\nA partir de ahora todas las nuevas compras/renovaciones empezarán a sumar desde 0.`);
+                    } catch (e) {
+                        alert('Error guardando reinicio: ' + (e.message || e));
+                    }
+                    renderRankingTab();
+                };
+
+                window.toggleNavidadStoreTabVisibility = async function () {
+                    const list = Array.isArray(storeConfig.disabledTabs) ? [...storeConfig.disabledTabs] : [];
+                    const idx = list.indexOf('premio_navideno');
+                    const willEnable = idx !== -1;
+                    if (willEnable) {
+                        list.splice(idx, 1);
+                        const nowYr = new Date().getFullYear();
+                        if (Number(storeConfig.navidadRankingYear) !== nowYr) {
+                            if (confirm(`🎄 Vas a ENCENDER la pestaña "Premio Navideño" en la tienda.\n\n¿Deseas iniciar el conteo en CEROS para el año ${nowYr}?`)) {
+                                storeConfig.navidadRankingYear = nowYr;
+                                storeConfig.navidadRankingStartMs = new Date(nowYr, 0, 1, 0, 0, 0, 0).getTime();
+                            }
+                        }
+                    } else {
+                        list.push('premio_navideno');
+                    }
+                    storeConfig.disabledTabs = list;
+                    try {
+                        if (typeof db !== 'undefined') {
+                            await db.ref('storeConfig').update({
+                                disabledTabs: list,
+                                navidadRankingYear: storeConfig.navidadRankingYear || new Date().getFullYear(),
+                                navidadRankingStartMs: storeConfig.navidadRankingStartMs || null
+                            });
+                        }
+                    } catch (e) { console.error(e); }
+                    renderRankingTab();
+                };
+
                 container.innerHTML = `
                     <div style="padding:10px 0;">
+                        <!-- Control Maestro Premio Navideño (Apagar / Encender / Año 2027 en Ceros) -->
+                        <div style="background:linear-gradient(135deg, rgba(15,23,42,0.92), rgba(30,27,75,0.85)); border:1px solid rgba(56,189,248,0.4); border-radius:12px; padding:12px 14px; margin-bottom:14px; display:flex; flex-direction:column; gap:10px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                                <div>
+                                    <strong style="color:#38bdf8; font-size:0.92rem;"><i class="fa-solid fa-sliders"></i> Control Maestro — Premio Navideño (${activeNavYear})</strong>
+                                    <div style="font-size:0.76rem; color:#94a3b8; margin-top:2px;">${navResetLabel} · Apaga o enciende el ranking en mensajes y en la tienda cuando desees.</div>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    <select onchange="window.setNavidadRankingYear(this.value)" style="background:#0f172a; color:#fbbf24; border:1px solid rgba(251,191,36,0.5); border-radius:8px; padding:6px 10px; font-size:0.82rem; font-weight:800; cursor:pointer;" title="Año activo del podio navideño">
+                                        <option value="2027" ${activeNavYear === 2027 ? 'selected' : ''}>📅 Temporada 2027</option>
+                                        <option value="2026" ${activeNavYear === 2026 ? 'selected' : ''}>📁 Archivo 2026</option>
+                                    </select>
+                                    <button type="button" onclick="togglePromoRankingInRenewal(); renderRankingTab();" style="background:${navPromoMsgOn ? 'rgba(34,197,94,0.18)' : 'rgba(239,68,68,0.18)'}; color:${navPromoMsgOn ? '#4ade80' : '#fca5a5'}; border:1px solid ${navPromoMsgOn ? '#22c55e' : '#ef4444'}; border-radius:8px; padding:6px 11px; font-size:0.8rem; font-weight:700; cursor:pointer;">
+                                        <i class="fa-brands fa-whatsapp"></i> Mensajes WA: ${navPromoMsgOn ? 'ACTIVADO' : 'APAGADO'}
+                                    </button>
+                                    <button type="button" onclick="window.toggleNavidadStoreTabVisibility()" style="background:${navStoreTabVisible ? 'rgba(34,197,94,0.18)' : 'rgba(148,163,184,0.16)'}; color:${navStoreTabVisible ? '#4ade80' : '#cbd5e1'}; border:1px solid ${navStoreTabVisible ? '#22c55e' : '#64748b'}; border-radius:8px; padding:6px 11px; font-size:0.8rem; font-weight:700; cursor:pointer;">
+                                        <i class="fa-solid ${navStoreTabVisible ? 'fa-eye' : 'fa-eye-slash'}"></i> Pestaña Tienda: ${navStoreTabVisible ? 'VISIBLE' : 'OCULTA'}
+                                    </button>
+                                    <button type="button" onclick="window.resetNavidadRankingToZero()" style="background:rgba(251,191,36,0.16); color:#fde047; border:1px solid rgba(251,191,36,0.5); border-radius:8px; padding:6px 11px; font-size:0.8rem; font-weight:800; cursor:pointer;" title="Reinicia a 0 pantallas todas las posiciones para iniciar un nuevo ciclo en 2027">
+                                        <i class="fa-solid fa-rotate-left"></i> Iniciar 2027 en Ceros
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Configuración de Fecha Límite de Reclamo -->
                         <div style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.35); border-radius:10px; padding:10px 14px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
                             <div style="display:flex; align-items:center; gap:8px;">
@@ -15041,7 +15155,20 @@
             const current = storeConfig.promoRankingEnabled !== false;
             const next = !current;
             storeConfig.promoRankingEnabled = next;
-            if (typeof db !== 'undefined') db.ref('storeConfig/promoRankingEnabled').set(next).catch(console.error);
+            const updates = { promoRankingEnabled: next };
+            if (next) {
+                const nowYr = new Date().getFullYear();
+                const cfgYr = Number(storeConfig.navidadRankingYear || 0);
+                if (cfgYr !== nowYr && nowYr >= 2027) {
+                    if (confirm(`🎄 Vas a ENCENDER el Ranking Premio Navideño en mensajes.\n\n¿Deseas iniciar el conteo en CEROS para el nuevo año ${nowYr}?`)) {
+                        storeConfig.navidadRankingYear = nowYr;
+                        storeConfig.navidadRankingStartMs = new Date(nowYr, 0, 1, 0, 0, 0, 0).getTime();
+                        updates.navidadRankingYear = storeConfig.navidadRankingYear;
+                        updates.navidadRankingStartMs = storeConfig.navidadRankingStartMs;
+                    }
+                }
+            }
+            if (typeof db !== 'undefined') db.ref('storeConfig').update(updates).catch(console.error);
             window.updatePromoRankingUI();
         };
 
@@ -16322,7 +16449,12 @@
         };
 
         function computeLiveNavidadRankList(type) {
-            const currentYear = 2026;
+            const currentYear = (typeof window.getActiveNavidadYear === 'function')
+                ? window.getActiveNavidadYear()
+                : (Number(storeConfig && storeConfig.navidadRankingYear) || new Date().getFullYear());
+            const startCutoffMs = (currentYear === Number(storeConfig && storeConfig.navidadRankingYear) && Number(storeConfig && storeConfig.navidadRankingStartMs) > 0)
+                ? Number(storeConfig.navidadRankingStartMs)
+                : 0;
             const adminClients = {};
             const sellerClients = {};
             const processedSigs = new Set();
@@ -16338,10 +16470,11 @@
                 if (sig && !sig.startsWith('0_')) processedSigs.add(sig);
 
                 const startMs = Number(s.fechaCompraOriginal || s.date || 0);
-                const expMs = Number(s.expirationDate || 0);
-                const startYear = startMs ? new Date(startMs).getFullYear() : 0;
-                const expYear = expMs ? new Date(expMs).getFullYear() : 0;
-                if (startYear !== currentYear && expYear !== currentYear) return;
+                const renewedMs = Number(s.adminRenewedAt || 0);
+                const effectiveMs = Math.max(startMs, renewedMs);
+                const effectiveYear = effectiveMs ? new Date(effectiveMs).getFullYear() : 0;
+                if (effectiveYear !== currentYear) return;
+                if (startCutoffMs > 0 && effectiveMs < startCutoffMs) return;
 
                 const sName = (s.sellerName || s.seller || defaultSeller || '').trim();
                 const isAdmin = !sName || sName === 'Página Web Oficial' || sName.toLowerCase().includes('admin') || sName.toLowerCase().includes('oficial');
@@ -17800,7 +17933,28 @@
                 } catch (e) { }
             }
 
-            let template = storeConfig.sellerReminderTemplate || "Hola *{vendedor}* 👋\n\nTe recuerdo que la cuenta de tu cliente *{cliente}* (📱 {celular})\n\nCon: {pantallas}\n👉 *FINALIZA PRONTO o YA VENCIÓ* 👈\n\nPor favor contáctalo para gestionar su renovación.\n\nCelular: {celular} y Pin: {pin}\n💰 *Total:* ${total}";
+            // Calcular descuentos de 2 y 3 meses a tarifa VENDEDOR según las pantallas del cliente
+            const promoMonthsText = (typeof window.getMultiMonthPromoText === 'function')
+                ? window.getMultiMonthPromoText(itemsStr, true)
+                : '';
+
+            let template = storeConfig.sellerReminderTemplate || "Hola *{vendedor}* 👋\n\nTe recuerdo que la cuenta de tu cliente *{cliente}* (📱 {celular})\n\nCon: {pantallas}\n👉 *FINALIZA PRONTO o YA VENCIÓ* 👈\n\nPor favor contáctalo para gestionar su renovación.\n\nCelular: {celular} y Pin: {pin}\n💰 *Total:* ${total}\n{descuento_meses}";
+
+            if (template.includes('{descuento_meses}')) {
+                template = template.replace(/{descuento_meses}/g, promoMonthsText ? ('\n' + promoMonthsText) : '');
+            } else if (promoMonthsText) {
+                if (template.includes('${total}')) {
+                    template = template.replace('${total}', `\${total}\n\n${promoMonthsText}`);
+                } else if (template.includes('{total}')) {
+                    template = template.replace('{total}', `{total}\n\n${promoMonthsText}`);
+                } else if (/Total[^\n]*/i.test(template)) {
+                    template = template.replace(/(Total[^\n]*)/i, `$1\n\n${promoMonthsText}`);
+                }
+            }
+
+            const sellerTotalFormatted = (typeof window.getRenewalTotalText === 'function')
+                ? window.getRenewalTotalText(itemsStr, saleTotal || 0, true)
+                : (`$${(saleTotal || 0).toLocaleString()}`);
 
             let finalMsg = template
                 .replace(/{vendedor}/g, sellerName)
@@ -17808,8 +17962,9 @@
                 .replace(/{pantallas}/g, itemsStr)
                 .replace(/{celular}/g, clientPhone || 'N/A')
                 .replace(/{pin}/g, clientPin)
-                .replace(/{total}/g, (saleTotal || 0).toLocaleString())
-                .replace(/{pago}/g, storeConfig.paymentInfo || '');
+                .replace(/\$?{total}/g, sellerTotalFormatted)
+                .replace(/{pago}/g, storeConfig.paymentInfo || '')
+                .replace(/\uFFFD/g, '');
 
             // Inyectar Promo / Ranking Navideño si está activado para Recordatorios
             const isPromoForReminder = storeConfig.promoRankingEnabled !== false && storeConfig.promoRankingInReminder !== false;
@@ -19979,7 +20134,20 @@
                         } catch (e) { }
                     }
 
-                    let templateSeller = storeConfig.sellerReminderTomorrowTemplate || "Hola *{vendedor}* \uD83D\uDC4B\n\nTe damos Aviso Previo que la cuenta de tu cliente *{cliente}* (\uD83D\uDCF1 {celular})\n\nCon: {pantallas}\n\uD83D\uDC49 *FINALIZA MA\u00d1ANA* \uD83D\uDC48\n\nPor favor cont\u00e1ctalo para gestionar su renovaci\u00f3n y evitar cortes.\n\nCelular: {celular} y Pin: {pin}\n\uD83D\uDCB0 *Total:* ${total}";
+                    const promoMonthsSellerTomorrow = (typeof window.getMultiMonthPromoText === 'function')
+                        ? window.getMultiMonthPromoText(itemsStr, true)
+                        : '';
+                    let templateSeller = storeConfig.sellerReminderTomorrowTemplate || "Hola *{vendedor}* \uD83D\uDC4B\n\nTe damos Aviso Previo que la cuenta de tu cliente *{cliente}* (\uD83D\uDCF1 {celular})\n\nCon: {pantallas}\n\uD83D\uDC49 *FINALIZA MA\u00d1ANA* \uD83D\uDC48\n\nPor favor cont\u00e1ctalo para gestionar su renovaci\u00f3n y evitar cortes.\n\nCelular: {celular} y Pin: {pin}\n\uD83D\uDCB0 *Total:* ${total}\n{descuento_meses}";
+
+                    if (templateSeller.includes('{descuento_meses}')) {
+                        templateSeller = templateSeller.replace(/{descuento_meses}/g, promoMonthsSellerTomorrow ? ('\n' + promoMonthsSellerTomorrow) : '');
+                    } else if (promoMonthsSellerTomorrow) {
+                        if (templateSeller.includes('${total}')) {
+                            templateSeller = templateSeller.replace('${total}', `\${total}\n\n${promoMonthsSellerTomorrow}`);
+                        } else if (templateSeller.includes('{total}')) {
+                            templateSeller = templateSeller.replace('{total}', `{total}\n\n${promoMonthsSellerTomorrow}`);
+                        }
+                    }
 
                     const sellerTotalFormatted = (typeof window.getRenewalTotalText === 'function')
                         ? window.getRenewalTotalText(itemsStr, r.sale.total || 0, true)
@@ -19992,7 +20160,8 @@
                         .replace(/{celular}/g, r.phone || "N/A")
                         .replace(/{pin}/g, clientPin)
                         .replace(/\$?{total}/g, sellerTotalFormatted)
-                        .replace(/{pago}/g, storeConfig.paymentInfo || "");
+                        .replace(/{pago}/g, storeConfig.paymentInfo || "")
+                        .replace(/\uFFFD/g, '');
 
                     // BUSCAR WHATSAPP DEL VENDEDOR PARA COLA
                     try {

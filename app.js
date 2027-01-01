@@ -7451,10 +7451,24 @@ db.ref('products').on('value', (snap) => {
 // =====================================================
 // PREMIO NAVIDEÑO - STREAMING DPC
 // =====================================================
+function getActiveNavidadYear() {
+    const cfgY = Number(storeConfig && storeConfig.navidadRankingYear);
+    return (cfgY >= 2024 && cfgY <= 2100) ? cfgY : new Date().getFullYear();
+}
+
+function getNavPromoDatesForYear(yr) {
+    const y = Number(yr) || new Date().getFullYear();
+    return {
+        year: y,
+        startDate: new Date(`${y}-12-25T08:00:00-05:00`).getTime(),
+        endDate: new Date(`${y}-12-31T23:59:59-05:00`).getTime()
+    };
+}
+
 const NAV_PROMO_CONFIG = {
-    // Rango de redención: 25 Dic 2026 08:00 AM a 31 Dic 2026 11:59:59 PM (UTC-5)
-    startDate: new Date("2026-12-25T08:00:00-05:00").getTime(),
-    endDate: new Date("2026-12-31T23:59:59-05:00").getTime(),
+    // Rango de redención dinámico por año activo (25 Dic 08:00 AM a 31 Dic 11:59:59 PM UTC-5)
+    get startDate() { return getNavPromoDatesForYear(getActiveNavidadYear()).startDate; },
+    get endDate() { return getNavPromoDatesForYear(getActiveNavidadYear()).endDate; },
     premios: {
         admin_client: {
             1: "Netflix + Crunchyroll + ViX",
@@ -7500,7 +7514,12 @@ function pickCleanestClientName(existingName, newName) {
 }
 
 async function loadNavRankings() {
-    if (_cachedNavRankings && (Date.now() - _cachedNavTimestamp < 90000)) {
+    const currentYear = getActiveNavidadYear();
+    const startCutoffMs = (currentYear === Number(storeConfig && storeConfig.navidadRankingYear) && Number(storeConfig && storeConfig.navidadRankingStartMs) > 0)
+        ? Number(storeConfig.navidadRankingStartMs)
+        : 0;
+    const cacheKey = `${currentYear}_${startCutoffMs}`;
+    if (_cachedNavRankings && window._cachedNavKey === cacheKey && (Date.now() - _cachedNavTimestamp < 90000)) {
         return _cachedNavRankings;
     }
 
@@ -7515,7 +7534,6 @@ async function loadNavRankings() {
     const adminClients = {};
     const sellers = {};
     const sellerClients = {};
-    const currentYear = new Date().getFullYear();
     const processedSignatures = new Set();
 
     function processSale(s, defaultSeller) {
@@ -7531,10 +7549,12 @@ async function loadNavRankings() {
         if (sig && !sig.startsWith('0_')) processedSignatures.add(sig);
 
         const startMs = Number(s.fechaCompraOriginal || s.date || 0);
-        const expMs = Number(s.expirationDate || 0);
-        const startYear = startMs ? new Date(startMs).getFullYear() : 0;
-        const expYear = expMs ? new Date(expMs).getFullYear() : 0;
-        if (startYear !== currentYear && expYear !== currentYear) return;
+        const renewedMs = Number(s.adminRenewedAt || 0);
+        const effectiveMs = Math.max(startMs, renewedMs);
+        const effectiveYear = effectiveMs ? new Date(effectiveMs).getFullYear() : 0;
+        // Solo contar compras/renovaciones realizadas en el año activo (evita arrastrar 2026 al iniciar 2027 en ceros)
+        if (effectiveYear !== currentYear) return;
+        if (startCutoffMs > 0 && effectiveMs < startCutoffMs) return;
 
         const sName = (s.sellerName || s.seller || defaultSeller || '').trim();
         const isAdmin = !sName || sName === 'Página Web Oficial' || sName.toLowerCase().includes('admin') || sName.toLowerCase().includes('oficial');
@@ -7623,6 +7643,7 @@ async function loadNavRankings() {
         reseller: Object.values(sellers).sort((a, b) => b.screens - a.screens),
         reseller_client: Object.values(sellerClients).sort((a, b) => b.screens - a.screens)
     };
+    window._cachedNavKey = cacheKey;
     _cachedNavTimestamp = Date.now();
     return _cachedNavRankings;
 }
@@ -7834,7 +7855,7 @@ function updateNavCountdown() {
         const secs = Math.max(0, Math.floor((diff % (1000 * 60)) / 1000));
         el.innerHTML = `<span style="color:#4ade80;">🎁 ¡REDENCIÓN ACTIVA!</span> Tiempo restante: <strong>${days}d ${hours}h ${mins}m ${secs}s</strong>`;
     } else {
-        el.innerHTML = `<span style="color:#94a3b8;">🚫 Campaña Navideña 2026 Finalizada</span>`;
+        el.innerHTML = `<span style="color:#94a3b8;">🚫 Campaña Navideña ${getActiveNavidadYear()} Finalizada</span>`;
     }
 }
 
@@ -7862,22 +7883,25 @@ window.renderPremioNavideno = async function () {
     const container = document.getElementById('premio-navideno-grid');
     if (!container) return;
 
+    const navYear = getActiveNavidadYear();
+    const navYearKey = String(navYear);
+
     container.innerHTML = `
         <div class="promo-nav-container">
             <div style="text-align:center; padding: 40px 10px; color:#cbd5e1;">
                 <i class="fa-solid fa-gift fa-spin" style="font-size:2.5rem; color:#ef4444; margin-bottom:12px;"></i>
-                <h3 style="color:#fbbf24; margin:0 0 6px 0;">Cargando Podio Navideño 2026...</h3>
-                <small style="color:#94a3b8;">Calculando las mayores compras acumuladas del año...</small>
+                <h3 style="color:#fbbf24; margin:0 0 6px 0;">Cargando Podio Navideño ${navYear}...</h3>
+                <small style="color:#94a3b8;">Calculando las mayores compras acumuladas del año ${navYear}...</small>
             </div>
         </div>
     `;
 
     const [rankings, navDelSnap] = await Promise.all([
         loadNavRankings(),
-        db.ref('storeConfig/navidadPrizesDelivered/2026').once('value').catch(() => null)
+        db.ref(`storeConfig/navidadPrizesDelivered/${navYearKey}`).once('value').catch(() => null)
     ]);
     const navDeliveredMap2026 = (navDelSnap && navDelSnap.val())
-        || (storeConfig && storeConfig.navidadPrizesDelivered && storeConfig.navidadPrizesDelivered['2026'])
+        || (storeConfig && storeConfig.navidadPrizesDelivered && storeConfig.navidadPrizesDelivered[navYearKey])
         || {};
     window._lastNavDeliveredJson = JSON.stringify(navDeliveredMap2026);
     const currentUser = detectNavUserRole(rankings);
@@ -7918,7 +7942,7 @@ window.renderPremioNavideno = async function () {
     let html = `
         <div class="promo-nav-container">
             <div class="promo-nav-header">
-                <div class="promo-nav-badge">🎄 Campaña Fin de Año 2026</div>
+                <div class="promo-nav-badge">🎄 Campaña Fin de Año ${navYear}</div>
                 <h2 class="promo-nav-title">🏆 Premios Navideños Streaming DPC</h2>
                 <p class="promo-nav-desc">
                     Premios otorgados a quienes realizaron <strong>mayores compras en el año</strong>.
