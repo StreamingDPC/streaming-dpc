@@ -38,22 +38,30 @@ const PLATFORM_PRICE_CATALOG = {
     'Netflix':         { id: 1772292903394, clientPrice: 17000, sellerPrice: 14000 },
     'Disney Privada':  { id: 1776951379850, clientPrice: 37000, sellerPrice: 34000 },
     'Dixney Privada':  { id: 1776951379850, clientPrice: 37000, sellerPrice: 34000 },
-    'Disney':          { id: 1772292389962, clientPrice: 13000, sellerPrice: 10000 },
-    'HBO Max Privada': { id: 1772292225209, clientPrice: 35000, sellerPrice: 30000 },
-    'Max (HBO) Privada': { id: 1772292225209, clientPrice: 35000, sellerPrice: 30000 },
-    'Max Privada':     { id: 1772292225209, clientPrice: 35000, sellerPrice: 30000 },
-    'Max (HBO)':       { id: 1772292225208, clientPrice: 13000, sellerPrice: 10000 },
-    'Hbo Max':         { id: 1772292225208, clientPrice: 13000, sellerPrice: 10000 },
-    'Prime Video':     { id: 1772292697799, clientPrice: 9000,  sellerPrice: 6000 },
+    'Disney':          { id: 1772292389962, clientPrice: 14000, sellerPrice: 11000 },
+    'HBO Max Privada': { id: 1772292225209, clientPrice: 31000, sellerPrice: 28000 },
+    'Max (HBO) Privada': { id: 1772292225209, clientPrice: 31000, sellerPrice: 28000 },
+    'Max Privada':     { id: 1772292225209, clientPrice: 31000, sellerPrice: 28000 },
+    'Max (HBO)':       { id: 1772292225208, clientPrice: 14000, sellerPrice: 11000 },
+    'Hbo Max':         { id: 1772292225208, clientPrice: 14000, sellerPrice: 11000 },
+    'Prime Video':     { id: 1772292697799, clientPrice: 10000, sellerPrice: 7000 },
     'Paramount':       { id: 1772292119510, clientPrice: 15000, sellerPrice: 12000 },
-    'Crunchyroll':     { id: 1772290973062, clientPrice: 12000, sellerPrice: 9000 },
-    'Vix':             { id: 1772291405684, clientPrice: 9000,  sellerPrice: 6000 },
+    'Crunchyroll':     { id: 1772290973062, clientPrice: 13000, sellerPrice: 10000 },
+    'Vix':             { id: 1772291405684, clientPrice: 10000, sellerPrice: 7000 },
     'IPTV':            { id: 1772292007621, clientPrice: 18000, sellerPrice: 15000 },
     'Apple TV':        { id: 1772290096450, clientPrice: 18000, sellerPrice: 15000 },
-    'Spotify':         { id: 1789841775000, clientPrice: 15000, sellerPrice: 12000 },
+    'Spotify':         { id: 1789841775000, clientPrice: 18000, sellerPrice: 15000 },
     'YouTube Premium': { id: 1790000941995, clientPrice: 17000, sellerPrice: 14000 },
     'YouTube':         { id: 1790000941995, clientPrice: 17000, sellerPrice: 14000 }
 };
+
+function _normalizeIndivCatalogKey(name) {
+    const low = cleanPlatformName(name).toLowerCase().replace(/\s+/g, ' ').trim();
+    if (low === 'max (hbo)' || low === 'max' || low === 'hbomax') return 'hbo max';
+    if (low === 'max (hbo) privada' || low === 'max privada' || low === 'hbomax privada') return 'hbo max privada';
+    if (low === 'youtube' || low === 'youtube premium') return 'youtube premium';
+    return low;
+}
 
 function buildDynamicIndividualCatalog(products) {
     if (!Array.isArray(products) || products.length === 0) return {};
@@ -62,13 +70,13 @@ function buildDynamicIndividualCatalog(products) {
         if (!p || !p.name || p.active === false) return;
         if (String(p.name).includes('+')) return;
         if (p.months && Number(p.months) > 1) return;
-        if (/\b[23]\s*mes/i.test(p.name)) return;
-        const clean = cleanPlatformName(p.name);
-        if (!clean) return;
+        if (/\b[236]\s*mes/i.test(p.name)) return;
+        const normKey = _normalizeIndivCatalogKey(p.name);
+        if (!normKey) return;
         const clientPrice = Number(p.price || 0);
         const sellerPrice = Number(p.sellerPrice !== undefined && p.sellerPrice > 0 ? p.sellerPrice : p.price);
         if (clientPrice > 0) {
-            map[clean.toLowerCase()] = { id: p.id, clientPrice, sellerPrice };
+            map[normKey] = { id: p.id, clientPrice, sellerPrice };
         }
     });
     return map;
@@ -78,7 +86,8 @@ let _dynamicIndividualCatalog = {};
 
 function getPlatformPriceInfo(platName, isSeller) {
     const clean = cleanPlatformName(platName);
-    const dyn = _dynamicIndividualCatalog[clean.toLowerCase()];
+    const normKey = _normalizeIndivCatalogKey(clean);
+    const dyn = _dynamicIndividualCatalog[normKey] || _dynamicIndividualCatalog[clean.toLowerCase()];
     if (dyn) {
         return {
             id: dyn.id,

@@ -19198,13 +19198,43 @@
             });
 
             if (matched) {
+                const livePrice = isSeller
+                    ? (Number(matched.sellerPrice) > 0 ? Number(matched.sellerPrice) : Number(matched.price || 0))
+                    : Number(matched.price || 0);
+                const effectiveTotal = livePrice > 0 ? livePrice : totalNum;
                 const promosActive = storeConfig.promoDiscountsEnabled !== false;
                 const discPct = promosActive ? (isSeller ? (parseFloat(matched.sellerDiscountPercent) || 0) : (parseFloat(matched.clientDiscountPercent) || 0)) : 0;
                 if (discPct > 0) {
-                    const discAmt = Math.round(totalNum * (discPct / 100));
-                    const finalTotal = Math.max(0, totalNum - discAmt);
+                    const discAmt = Math.round(effectiveTotal * (discPct / 100));
+                    const finalTotal = Math.max(0, effectiveTotal - discAmt);
                     const label = (matched.promoLabel || 'Promoción').trim();
-                    return `~$${totalNum.toLocaleString()}~ 🔥 *${label} (-${discPct}%): $${finalTotal.toLocaleString()}*`;
+                    return `~$${effectiveTotal.toLocaleString()}~ 🔥 *${label} (-${discPct}%): $${finalTotal.toLocaleString()}*`;
+                }
+                return `$${effectiveTotal.toLocaleString()}`;
+            }
+
+            // Fallback: si compró varias pantallas separadas por coma/+, sumar precios actuales del catálogo
+            const parts = itemsStr.replace(/[🎬♦*]/g, '').replace(/\(combo prediseñado\)/gi, '').split(/[,+]/).map(s => s.trim()).filter(Boolean);
+            if (parts.length > 1) {
+                let sumLive = 0;
+                let allFound = true;
+                parts.forEach(part => {
+                    const pWords = normalizeComboName(part).split(' ').filter(Boolean).sort();
+                    const pMatch = pCatalog.find(x => {
+                        if (!x || !x.name || /\b[236]\s*mes/i.test(x.name)) return false;
+                        const xWords = normalizeComboName(x.name).split(' ').filter(Boolean).sort();
+                        return pWords.length === xWords.length && pWords.every((w, i) => w === xWords[i]);
+                    });
+                    if (pMatch) {
+                        sumLive += isSeller
+                            ? (Number(pMatch.sellerPrice) > 0 ? Number(pMatch.sellerPrice) : Number(pMatch.price || 0))
+                            : Number(pMatch.price || 0);
+                    } else {
+                        allFound = false;
+                    }
+                });
+                if (allFound && sumLive > 0) {
+                    return `$${sumLive.toLocaleString()}`;
                 }
             }
             return `$${totalNum.toLocaleString()}`;
