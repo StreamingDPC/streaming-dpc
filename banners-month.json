@@ -8,6 +8,58 @@
     "title": "Premios Navideños"
   },
   {
+    "badge": "Estreno 7 Ene",
+    "title": "Baywatch Los Vigilantes De La Playa",
+    "desc": "Estreno exclusivo del 7 de Enero 2027 • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/2027/Enero/7/baywatch Los Vigilantes de la Playa.mp4",
+    "day": 7,
+    "month": "Enero",
+    "monthAbbr": "Ene",
+    "year": 2027,
+    "folder": "2027/Enero"
+  },
+  {
+    "badge": "Estreno 7 Ene",
+    "title": "Canada Shore T2",
+    "desc": "Estreno exclusivo del 7 de Enero 2027 • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/2027/Enero/7/Canada shore T2.mp4",
+    "day": 7,
+    "month": "Enero",
+    "monthAbbr": "Ene",
+    "year": 2027,
+    "folder": "2027/Enero"
+  },
+  {
+    "badge": "Estreno 7 Ene",
+    "title": "Dubai Bling",
+    "desc": "Estreno exclusivo del 7 de Enero 2027 • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/2027/Enero/7/Dubai Bling.mp4",
+    "day": 7,
+    "month": "Enero",
+    "monthAbbr": "Ene",
+    "year": 2027,
+    "folder": "2027/Enero"
+  },
+  {
+    "badge": "Estreno 7 Ene",
+    "title": "Toxicas",
+    "desc": "Estreno exclusivo del 7 de Enero 2027 • Streaming DPC",
+    "img": "",
+    "btnText": "Ver Video",
+    "btnLink": "videos/2027/Enero/7/Toxicas.mp4",
+    "day": 7,
+    "month": "Enero",
+    "monthAbbr": "Ene",
+    "year": 2027,
+    "folder": "2027/Enero"
+  },
+  {
     "badge": "Estreno 6 Ene",
     "title": "El Cadaver De La Mansion",
     "desc": "Estreno exclusivo del 6 de Enero 2027 • Streaming DPC",

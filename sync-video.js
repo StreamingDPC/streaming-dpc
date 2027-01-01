@@ -29,6 +29,77 @@ const MONTH_ABBRS = [
 ];
 const VIDEO_EXT_RE = /\.(mp4|webm|mov)$/i;
 
+const MP4_CONTAINER_BOXES = new Set(['moov', 'trak', 'mdia', 'minf', 'stbl', 'edts', 'dinf', 'udta', 'meta']);
+
+function _patchMp4ChunkOffsets(buf, start, end, delta) {
+    let pos = start;
+    while (pos + 8 <= end) {
+        let size = buf.readUInt32BE(pos);
+        const type = buf.toString('ascii', pos + 4, pos + 8);
+        let headerSize = 8;
+        if (size === 1 && pos + 16 <= end) {
+            size = Number(buf.readBigUInt64BE(pos + 8));
+            headerSize = 16;
+        } else if (size === 0) {
+            size = end - pos;
+        }
+        if (size < headerSize || pos + size > end) break;
+        if (type === 'stco') {
+            const count = buf.readUInt32BE(pos + headerSize + 4);
+            let entryPos = pos + headerSize + 8;
+            for (let i = 0; i < count; i++, entryPos += 4) {
+                buf.writeUInt32BE(buf.readUInt32BE(entryPos) + delta, entryPos);
+            }
+        } else if (type === 'co64') {
+            const count = buf.readUInt32BE(pos + headerSize + 4);
+            let entryPos = pos + headerSize + 8;
+            for (let i = 0; i < count; i++, entryPos += 8) {
+                buf.writeBigUInt64BE(buf.readBigUInt64BE(entryPos) + BigInt(delta), entryPos);
+            }
+        } else if (MP4_CONTAINER_BOXES.has(type)) {
+            _patchMp4ChunkOffsets(buf, pos + headerSize + (type === 'meta' ? 4 : 0), pos + size, delta);
+        }
+        pos += size;
+    }
+}
+
+function ensureMp4Faststart(filePath) {
+    try {
+        if (!/\.mp4$/i.test(filePath) || !fs.existsSync(filePath)) return;
+        const buf = fs.readFileSync(filePath);
+        const boxes = [];
+        let pos = 0;
+        while (pos + 8 <= buf.length) {
+            let size = buf.readUInt32BE(pos);
+            const type = buf.toString('ascii', pos + 4, pos + 8);
+            if (size === 1 && pos + 16 <= buf.length) size = Number(buf.readBigUInt64BE(pos + 8));
+            else if (size === 0) size = buf.length - pos;
+            if (size < 8 || pos + size > buf.length) return;
+            boxes.push({ type, start: pos, size });
+            pos += size;
+        }
+        const ftypIdx = boxes.findIndex(b => b.type === 'ftyp');
+        const moovIdx = boxes.findIndex(b => b.type === 'moov');
+        const mdatIdx = boxes.findIndex(b => b.type === 'mdat');
+        if (moovIdx === -1 || mdatIdx === -1 || moovIdx < mdatIdx) return;
+        const moovBox = boxes[moovIdx];
+        const moovBuf = Buffer.from(buf.subarray(moovBox.start, moovBox.start + moovBox.size));
+        _patchMp4ChunkOffsets(moovBuf, 0, moovBuf.length, moovBox.size);
+        const outChunks = [];
+        for (let i = 0; i < boxes.length; i++) {
+            if (i === moovIdx) continue;
+            outChunks.push(buf.subarray(boxes[i].start, boxes[i].start + boxes[i].size));
+            if (i === ftypIdx) outChunks.push(moovBuf);
+        }
+        if (ftypIdx === -1) outChunks.unshift(moovBuf);
+        const outBuf = Buffer.concat(outChunks);
+        if (outBuf.length === buf.length) {
+            fs.writeFileSync(filePath, outBuf);
+            console.log(`   ⚡ FastStart aplicado (arranque instantáneo en web): ${path.basename(filePath)}`);
+        }
+    } catch (_) {}
+}
+
 const DEFAULT_CONFIG = {
     sourceRoot: 'D:\\Varios\\Netflix\\Netflix y Prime\\Enero 2024\\Proyectos\\Publicidad',
     defaultYear: '2027',
@@ -644,7 +715,9 @@ async function run() {
                         const sizeMb = (fs.statSync(srcFile).size / (1024 * 1024)).toFixed(2);
                         console.log(`   📦 Copiando [${targetYear} · ${currentMonthName} · Día ${d}] ${mainFile} (${sizeMb} MB) -> videos/${relFolderPosix}/${d}/`);
                         fs.copyFileSync(srcFile, destFile);
+                        ensureMp4Faststart(destFile);
                     } else {
+                        ensureMp4Faststart(destFile);
                         console.log(`   ⚡ [${targetYear} · ${currentMonthName} · Día ${d}] Ya existe: videos/${relFolderPosix}/${d}/${mainFile}`);
                     }
                 }
@@ -674,7 +747,9 @@ async function run() {
                     const sizeMb = (fs.statSync(srcFile).size / (1024 * 1024)).toFixed(2);
                     console.log(`   📦 Copiando ${mainFile} (${sizeMb} MB) -> videos/${relFolderPosix}/`);
                     fs.copyFileSync(srcFile, destFile);
+                    ensureMp4Faststart(destFile);
                 } else {
+                    ensureMp4Faststart(destFile);
                     console.log(`   ⚡ Ya existe: videos/${relFolderPosix}/${mainFile}`);
                 }
             }
